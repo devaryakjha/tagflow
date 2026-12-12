@@ -689,17 +689,13 @@ Widget _renderList(TagflowComponentContext context, TagflowDocumentNode node) {
   for (var index = 0; index < node.children.length; index++) {
     final child = node.children[index];
     if (child.kind == TagflowNodeKind.listItem) {
-      final row = _renderListRow(
-        context,
-        child,
-        marker:
-            _taskMarker(child) ??
-            ((node.ordered ?? false) ? '${startIndex + index}.' : '•'),
-      );
       children.add(
-        KeyedSubtree(
-          key: ValueKey<String>(child.id),
-          child: _wrapNodeTapTarget(context.buildContext, child, row),
+        _ListItemMarker(
+          key: _ListItemKey(child.id),
+          marker:
+              _taskMarker(child) ??
+              ((node.ordered ?? false) ? '${startIndex + index}.' : '•'),
+          child: context.render(child),
         ),
       );
       continue;
@@ -719,11 +715,37 @@ Widget _renderList(TagflowComponentContext context, TagflowDocumentNode node) {
   );
 }
 
+// Keep the wrapper distinct from the rendered node's public string key.
+final class _ListItemKey extends ValueKey<String> {
+  const _ListItemKey(super.value);
+}
+
+// Numbering belongs to the parent list. Only the built-in item reads it,
+// so inserting a sibling can renumber an otherwise unchanged cached item.
+final class _ListItemMarker extends InheritedWidget {
+  const _ListItemMarker({
+    required this.marker,
+    required super.child,
+    required super.key,
+  });
+
+  final String marker;
+
+  @override
+  bool updateShouldNotify(_ListItemMarker oldWidget) =>
+      marker != oldWidget.marker;
+}
+
 Widget _renderListItem(
   TagflowComponentContext context,
   TagflowDocumentNode node,
 ) {
-  return _renderListRow(context, node, marker: _taskMarker(node) ?? '•');
+  final scope = context.buildContext
+      .dependOnInheritedWidgetOfExactType<_ListItemMarker>();
+  final marker = scope?.key == _ListItemKey(node.id)
+      ? scope!.marker
+      : _taskMarker(node) ?? '•';
+  return _renderListRow(context, node, marker: marker);
 }
 
 /// Checkbox marker for task list items, such as GFM `- [x] done`.

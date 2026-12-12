@@ -1,5 +1,9 @@
 ## Unreleased
 
+- Built-in lists now honor app and extension builders for `listItem`.
+  Custom builders control the whole row. Built-in items still renumber
+  when a patch inserts a sibling.
+
 - Fix the core table renderer dropping trailing cells when a span from an
   earlier row pushes them beyond the widest explicit row. HTML tables and
   native document patches now grow the grid to fit those cells.
