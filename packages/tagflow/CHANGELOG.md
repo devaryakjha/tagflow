@@ -1,5 +1,9 @@
 ## Unreleased
 
+- Fix the core table renderer dropping trailing cells when a span from an
+  earlier row pushes them beyond the widest explicit row. HTML tables and
+  native document patches now grow the grid to fit those cells.
+
 - Rendering reuses the build of a node when the same node instance comes
   back through the same registry with unchanged theme and view options, so
   while a document streams only the changed blocks build again. Errors from

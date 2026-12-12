@@ -978,42 +978,43 @@ List<List<TagflowDocumentNode?>> _tableGrid(List<TagflowDocumentNode> rows) {
   // rowspan 65534) and the grid is at most 1000 columns wide, so a document
   // built by hand cannot ask for an unbounded grid.
   int span(int value, int max) => value < 1 ? 1 : (value > max ? max : value);
-  int colSpanOf(TagflowDocumentNode cell) => span(cell.colSpan, 1000);
-  int rowSpanOf(TagflowDocumentNode cell) => span(cell.rowSpan, 65534);
-
+  const maxColumns = 1000;
+  // Width depends on cells carried over from earlier rows. Counting only
+  // the current row's colspans can silently drop its last cells.
   var columns = 0;
-  for (final row in rows) {
-    var width = 0;
-    for (final cell in row.children) {
-      if (cell.kind == TagflowNodeKind.tableCell) width += colSpanOf(cell);
-    }
-    if (width > columns) columns = width;
-  }
-  if (columns > 1000) columns = 1000;
-
   final occupiedThroughRow = <int, int>{};
   final grid = <List<TagflowDocumentNode?>>[];
   for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
-    final slots = List<TagflowDocumentNode?>.filled(columns, null);
+    final slots = <TagflowDocumentNode?>[];
     var column = 0;
     for (final cell in rows[rowIndex].children) {
       if (cell.kind != TagflowNodeKind.tableCell) continue;
-      while (column < columns &&
+      while (column < maxColumns &&
           (occupiedThroughRow[column] ?? -1) >= rowIndex) {
         column++;
       }
-      if (column >= columns) break;
+      if (column >= maxColumns) break;
+      final end = column + span(cell.colSpan, maxColumns - column);
+      slots.length = end;
       slots[column] = cell;
-      final colSpan = colSpanOf(cell);
-      final rowSpan = rowSpanOf(cell);
-      for (var c = column; c < column + colSpan && c < columns; c++) {
-        occupiedThroughRow[c] = rowIndex + rowSpan - 1;
+      final lastRow = rowIndex + span(cell.rowSpan, 65534) - 1;
+      if (lastRow > rowIndex) {
+        for (var c = column; c < end; c++) {
+          if ((occupiedThroughRow[c] ?? -1) < lastRow) {
+            occupiedThroughRow[c] = lastRow;
+          }
+        }
       }
-      column += colSpan;
+      column = end;
     }
+    if (slots.length > columns) columns = slots.length;
     grid.add(slots);
   }
 
+  // Flutter's Table needs a rectangular grid, including earlier short rows.
+  for (final row in grid) {
+    row.length = columns;
+  }
   return grid;
 }
 
