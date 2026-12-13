@@ -66,7 +66,7 @@ Ready to publish; see the
 - [x] Move `tagflow_table` off the legacy HTML bridge.
 - [x] Write a `0.0.8` to `1.0` migration guide
       ([`docs/migration/2026-11-tagflow-0.0.8-to-1.0.md`](docs/migration/2026-11-tagflow-0.0.8-to-1.0.md)).
-- [ ] Refresh [docs.arya.run/tagflow](https://docs.arya.run/tagflow).
+- [ ] Refresh the Tagflow guides and examples.
 - [ ] Ship `1.0.0-beta.2` and move the internal apps onto it.
 
 ## 1.0.0

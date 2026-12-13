@@ -7,7 +7,9 @@
 <p align="center">Native rich content runtime for Flutter apps, with HTML support through a first-party adapter.</p>
 
 <p align="center">
-  <a href="https://docs.arya.run/tagflow">Documentation</a>
+  <a href="https://pub.dev/documentation/tagflow/0.0.8/">Stable API</a>
+  ·
+  <a href="https://pub.dev/documentation/tagflow/1.0.0-beta.2/">Beta API</a>
   ·
   <a href="https://pub.dev/packages/tagflow">tagflow</a>
   ·
@@ -21,6 +23,10 @@
 </p>
 
 > **Beta** — `1.0.0-beta.2` freezes the public API ahead of `1.0.0`. Later betas only fix bugs and remove the options it deprecates.
+
+If you use `0.0.8`, follow the [stable branch](https://github.com/devaryakjha/tagflow/tree/stable).
+The [example app](examples/tagflow) on `main` shows the beta runtime and its
+HTML and Markdown adapters.
 
 ## What is this?
 

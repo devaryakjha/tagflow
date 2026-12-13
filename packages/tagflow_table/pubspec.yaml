@@ -2,7 +2,7 @@ name: tagflow_table
 description: First-party table rendering extension for Tagflow's native rich content runtime.
 version: 1.0.0-beta.2
 repository: https://github.com/devaryakjha/tagflow
-homepage: https://docs.arya.run/tagflow
+homepage: https://github.com/devaryakjha/tagflow/tree/main/packages/tagflow_table
 issue_tracker: https://github.com/devaryakjha/tagflow/issues
 
 environment:
