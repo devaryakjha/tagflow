@@ -552,7 +552,9 @@ affect the legacy converter pipeline.
 
 ## Documentation
 
-Visit our [documentation](https://docs.arya.run/tagflow) for detailed guides and examples.
+See the [beta API reference](https://pub.dev/documentation/tagflow/1.0.0-beta.2/)
+and [example app](https://github.com/devaryakjha/tagflow/tree/main/examples/tagflow).
+For `0.0.8`, use the [stable API reference](https://pub.dev/documentation/tagflow/0.0.8/).
 
 Moving from `0.0.8`? The
 [0.0.8 to 1.0 migration guide](https://github.com/devaryakjha/tagflow/blob/main/docs/migration/2026-11-tagflow-0.0.8-to-1.0.md)
