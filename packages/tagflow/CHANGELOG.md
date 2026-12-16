@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `MarkdownWriter` writes a document as Markdown that `MarkdownAdapter`
+  reads back to the same blocks.
+
 ## 1.0.0-dev.0
 
 - Rebuilt as a pure Dart document model: a sealed `Block` hierarchy with
