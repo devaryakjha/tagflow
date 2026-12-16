@@ -50,38 +50,11 @@ When adding support for HTML elements and attributes:
 
 ### Golden Tests
 
-Golden tests (tagged `golden`) render every built-in node kind in light and
-dark themes and compare the result pixel by pixel against PNG baselines:
-
-- `packages/tagflow/test/goldens/` covers the core node kinds.
-- `packages/tagflow_table/test/goldens/` covers `tagflow_table`.
-
-They use bundled fonts from `packages/tagflow/test/goldens/fonts/` so text is
-legible and stable. Baselines are rendered on Linux with the Flutter version in
-`.fvmrc`, which is what CI runs; other platforms anti-alias text differently
-and will report small diffs, so regenerate baselines on Linux (or in a Linux
-container) only.
-
-```bash
-# Run only the golden tests
-dart run melos run goldens
-
-# Regenerate baselines after an intentional visual change
-dart run melos run goldens:update
-
-# Skip goldens locally on macOS or Windows
-flutter test --exclude-tags golden
-```
-
-When a golden fails, Flutter writes the diff images to a `failures/` folder
-next to the test. Review regenerated PNGs in the pull request diff before
-merging.
-
-### Package Structure
-
-- Keep core functionality in the `tagflow` package
-- Place specialized widgets in their respective packages (e.g., `tagflow_table`)
-- Maintain backward compatibility when possible
+Golden tests (tagged `golden`) in `packages/tagflow_flutter/test/goldens/`
+render every block type in light and dark themes with bundled fonts. Baselines
+are rendered on Linux with the Flutter version in `.fvmrc`, so regenerate them
+there only: `dart run melos run goldens:update`. Skip them on macOS or
+Windows with `flutter test --exclude-tags golden`.
 
 ## License
 
@@ -89,6 +62,5 @@ By contributing, you agree that your contributions will be licensed under its MI
 
 ## References
 
-- [HTML Table Element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/table)
 - [Flutter Documentation](https://docs.flutter.dev/)
 - [Dart Documentation](https://dart.dev/guides)

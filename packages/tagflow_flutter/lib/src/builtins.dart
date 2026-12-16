@@ -271,6 +271,35 @@ class _Checkbox extends StatelessWidget {
   );
 }
 
+// Drawn rather than taken from a font, so it never depends on which glyphs
+// the app's font has.
+class _ChevronPainter extends CustomPainter {
+  const _ChevronPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final unit = size.shortestSide / 24;
+    final path = Path()
+      ..moveTo(10 * unit, 7 * unit)
+      ..lineTo(15 * unit, 12 * unit)
+      ..lineTo(10 * unit, 17 * unit);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2 * unit
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ChevronPainter oldDelegate) => oldDelegate.color != color;
+}
+
 class _CheckPainter extends CustomPainter {
   const _CheckPainter(this.color);
 
@@ -345,9 +374,11 @@ class _DisclosureState extends State<_Disclosure> {
                     child: AnimatedRotation(
                       turns: _expanded ? 0.25 : 0,
                       duration: duration,
-                      child: Text(
-                        '▸',
-                        style: TextStyle(color: color, fontSize: 18),
+                      child: CustomPaint(
+                        size: const Size.square(24),
+                        painter: _ChevronPainter(
+                          color ?? const Color(0xFF000000),
+                        ),
                       ),
                     ),
                   ),
@@ -363,7 +394,7 @@ class _DisclosureState extends State<_Disclosure> {
           alignment: AlignmentDirectional.topStart,
           child: _expanded
               ? Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 28, top: 8),
+                  padding: const EdgeInsetsDirectional.only(start: 28, top: 4),
                   child: widget.child,
                 )
               : const SizedBox(width: double.infinity),

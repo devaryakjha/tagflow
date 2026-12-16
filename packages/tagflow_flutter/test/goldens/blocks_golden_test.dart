@@ -139,7 +139,7 @@ void main() {
 
       await expectLater(
         find.byType(Scaffold),
-        matchesGoldenFile('goldens/blocks_${brightness.name}.png'),
+        matchesGoldenFile('baselines/blocks_${brightness.name}.png'),
       );
     });
   }
