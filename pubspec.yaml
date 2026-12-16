@@ -2,171 +2,50 @@ name: tagflow_workspace
 publish_to: none
 
 environment:
-  sdk: ">=3.9.0 <4.0.0"
+  sdk: ">=3.11.0 <4.0.0"
 
 workspace:
   - packages/tagflow
-  - packages/tagflow_benchmarks
-  - packages/tagflow_table
-  - examples/tagflow
+  - packages/tagflow_flutter
 
 dev_dependencies:
   melos: ^7.8.1
 
 melos:
-  repository: https://github.com/devaryakjha/tagflow
-
-  command:
-    version:
-      linkToCommits: true
-      workspaceChangelog: false
-      releaseUrl: true
+  repository: https://github.com/karyalabs/tagflow
 
   scripts:
     analyze:
-      run: >
-        dart run melos exec -c 1 --fail-fast --
-        "flutter analyze . --fatal-infos"
-      description: Run analyzer in all packages
-
-    test:
-      run: >
-        dart run melos exec
-        --scope=tagflow
-        --scope=tagflow_table
-        --scope=tagflow_benchmarks
-        --scope=tagflow_example
-        -c 1 --fail-fast --
-        "flutter test --coverage"
-      description: Run tests for all packages that have tests
-
-    test:fixes:
-      run: >
-        dart run melos exec --scope=tagflow -c 1 --fail-fast --
-        "cd test_fixes && dart fix --compare-to-golden"
-      description: Check lib/fix_data.yaml against the test_fixes goldens
-
-    goldens:
-      run: >
-        dart run melos exec
-        --scope=tagflow
-        --scope=tagflow_table
-        -c 1 --fail-fast --
-        "flutter test --tags golden"
-      description: Run golden tests only
-
-    goldens:update:
-      run: >
-        dart run melos exec
-        --scope=tagflow
-        --scope=tagflow_table
-        -c 1 --fail-fast --
-        "flutter test --tags golden --update-goldens"
-      description: Regenerate golden baselines (Linux, Flutter from .fvmrc)
+      run: dart run melos exec -c 1 --fail-fast -- "dart analyze . --fatal-infos"
+      description: Analyze every package
 
     format:
       run: dart run melos exec -- "dart format ."
-      description: Format all Dart files
+      description: Format every package
 
     format:check:
       run: dart run melos exec -- "dart format --set-exit-if-changed ."
-      description: Check if all Dart files are formatted
+      description: Check formatting
 
-    lint:all:
-      run: |
-        dart run melos run analyze --no-select &&
-        dart run melos run format:check --no-select
-      description: Run all static analysis checks
+    test:
+      run: >
+        dart run melos exec --dir-exists=test -c 1 --fail-fast --
+        "flutter test"
+      description: Run tests in every package
+
+    goldens:update:
+      run: >
+        dart run melos exec --scope=tagflow_flutter -c 1 --fail-fast --
+        "flutter test --tags golden --update-goldens"
+      description: Regenerate golden baselines (Linux, Flutter from .fvmrc)
 
     validate:
       run: |
-        dart run melos run lint:all &&
-        dart run melos run test --no-select &&
-        dart run melos run test:fixes --no-select &&
-        dart run tool/check_readme_snippets.dart
-      description: Run all validations
-
-    check:readme:
-      run: dart run tool/check_readme_snippets.dart
-      description: Check that the README Dart snippets compile
-
-    build:clean:
-      run: dart run melos exec -- "flutter clean"
-      description: Clean all build outputs
-
-    pub:get:
-      run: dart pub get
-      description: Get packages for the workspace
-
-    version:dev:
-      run: dart run melos version --prerelease --preid=dev --yes
-      description: Version packages with dev tag
-
-    version:alpha:
-      run: dart run melos version --prerelease --preid=alpha --yes
-      description: Version packages with alpha tag
-
-    version:stable:
-      run: dart run melos version --graduate --yes
-      description: Version packages for stable release
+        dart run melos run analyze --no-select &&
+        dart run melos run format:check --no-select &&
+        dart run melos run test --no-select
+      description: Analyze, check formatting and test (what CI runs)
 
     publish:dry-run:
       run: dart run melos publish --no-private --yes
       description: Validate publishable packages without publishing
-
-    publish:packages:
-      run: dart run melos publish --no-private --yes --no-dry-run
-      description: Publish packages to pub.dev
-
-    bootstrap:clean:
-      run: |
-        dart run melos clean &&
-        dart run melos bootstrap
-      description: Clean and bootstrap workspace
-
-    coverage:
-      run: >
-        dart run melos exec
-        --scope=tagflow
-        --scope=tagflow_table
-        --scope=tagflow_benchmarks
-        --scope=tagflow_example
-        -c 1 --fail-fast --
-        "flutter test --coverage"
-      description: Run tests with coverage
-
-    benchmark:fixtures:
-      run: >
-        dart run melos exec --scope=tagflow_benchmarks -c 1 --fail-fast --
-        "flutter test test/fixture_validity_test.dart"
-      description: Validate benchmark fixtures
-
-    benchmark:micro:
-      run: >
-        dart run melos exec --scope=tagflow_benchmarks -c 1 --fail-fast --
-        "flutter test test/run_parser_benchmarks_test.dart"
-      description: Run Tagflow parser microbenchmarks
-
-    benchmark:native-transport:
-      run: >
-        dart run melos exec --scope=tagflow_benchmarks -c 1 --fail-fast --
-        "flutter test test/run_native_transport_benchmarks_test.dart"
-      description: Run Tagflow native transport microbenchmarks
-
-    benchmark:render:
-      run: >
-        dart run melos exec --scope=tagflow_benchmarks -c 1 --fail-fast --
-        "flutter test test/run_render_benchmarks_test.dart"
-      description: Run Tagflow widget render benchmarks
-
-    benchmark:streaming:
-      run: >
-        dart run melos exec --scope=tagflow_benchmarks -c 1 --fail-fast --
-        "TAGFLOW_BENCH_FULL=1 flutter test test/run_streaming_benchmarks_test.dart"
-      description: Run Tagflow patch, Markdown stream and streaming render benchmarks
-
-    combine-coverage:
-      run: |
-        mkdir -p coverage &&
-        lcov --add-tracefile packages/tagflow/coverage/lcov.info -o coverage/lcov.info
-      description: Combine coverage reports

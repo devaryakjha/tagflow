@@ -1,10 +1,9 @@
-export 'src/adapters/adapters.dart';
-export 'src/render/render.dart' hide TagflowRenderErrorScope;
-export 'src/runtime/runtime.dart';
-export 'src/style/style.dart';
-export 'src/style/style_parser.dart';
-export 'src/style/theme.dart';
-export 'src/style/types.dart';
-export 'src/tagflow_markdown_stream_view.dart';
-export 'src/tagflow_options.dart';
-export 'src/tagflow_widget.dart';
+/// A typed rich content document: blocks, spans, a JSON wire format, tree
+/// patches and a content policy. Pure Dart, so it runs in apps, servers,
+/// CLIs and tests alike. Render it with `tagflow_flutter`.
+library;
+
+export 'src/json/codec.dart';
+export 'src/model/blocks.dart';
+export 'src/model/document.dart';
+export 'src/model/span.dart';
