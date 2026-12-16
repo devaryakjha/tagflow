@@ -19,7 +19,7 @@ dependencies:
   kiso:
     git:
       url: https://github.com/karyalabs/kiso.git
-      ref: 2d6993ec4c43aaa28f54fafba036baab0bf542fa
+      ref: fbe2a549b0494ef7d975185d1055b1e9fa4a43de
   markdown: ^7.3.1
   meta: ^1.15.0
 
