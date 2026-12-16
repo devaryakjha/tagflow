@@ -1,11 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:tagflow/src/adapters/markdown_adapter.dart';
-import 'package:tagflow/src/runtime/runtime.dart';
-
-/// Default document id used by [TagflowMarkdownStream].
-const _defaultStreamDocumentId = 'markdown-stream';
+import 'package:collection/collection.dart';
+import 'package:kiso/kiso.dart' show Place;
+import 'package:meta/meta.dart';
+import 'package:tagflow/src/adapters/markdown.dart';
+import 'package:tagflow/src/model/blocks.dart';
+import 'package:tagflow/src/model/document.dart';
+import 'package:tagflow/src/patch/patch.dart';
 
 /// How many split points one update tries before giving up on committing.
 const _maxCommitAttempts = 3;
@@ -16,81 +17,74 @@ final _pipeRow = RegExp(r'^ {0,3}\|');
 final _delimiterRow = RegExp(r'^ {0,3}[|:\- \t]+\r?$');
 
 // A trailing line that may still turn into block structure (list marker,
-// heading marker, setext underline, thematic break, blockquote or fence) once
-// more text arrives. Showing it early would flash a paragraph that changes
-// kind on the next chunk.
+// heading marker, setext underline, thematic break, block quote, alert
+// marker or fence) once more text arrives. Showing it early would flash a
+// paragraph that changes kind on the next chunk.
 final _structuralPrefix = RegExp(
-  r'^ {0,3}(?:[-+*=_#>~`:| \t]*|\d{1,9}[.)]?[ \t]*|(?:`{3,}|~{3,})[^`]*)$',
+  r'^ {0,3}(?:[-+*=_#>~`:| \t]*|\d{1,9}[.)]?[ \t]*|(?:`{3,}|~{3,})[^`]*'
+  r'|>[ \t]*\[!?[A-Za-z]*\]?[ \t]*)$',
 );
 final _fenceCharsOnly = RegExp(r'^ {0,3}(?:`+|~+)[ \t]*$');
 
-/// One update emitted by [TagflowMarkdownStream.updates].
+/// One update published by [MarkdownStream.updates].
 @immutable
-final class TagflowMarkdownStreamUpdate {
-  /// Creates a stream update.
-  const TagflowMarkdownStreamUpdate({
+final class MarkdownStreamUpdate {
+  /// Creates an update.
+  const MarkdownStreamUpdate({
     required this.document,
-    required this.patches,
+    required this.patch,
     required this.isClosed,
   });
 
-  /// The document after [patches] were applied.
+  /// The document after this update.
   final TagflowDocument document;
 
-  /// Patches that turn the previous document into [document].
+  /// The patch that turned the previous document into [document]. Send it
+  /// to a remote renderer instead of the whole document. Blocks it does not
+  /// touch are the same instances as before.
   ///
-  /// Top-level nodes that did not change are not patched and keep their
-  /// identity.
-  final List<TagflowDocumentPatch> patches;
+  /// Empty only for the final update when closing changed nothing.
+  final DocumentPatch patch;
 
-  /// Whether the stream was closed by this update.
+  /// Whether this is the final update, published by [MarkdownStream.close].
   final bool isClosed;
 }
 
-/// Builds a [TagflowDocument] incrementally from Markdown that arrives in
-/// chunks, such as an AI answer streamed token by token.
+/// Builds a [TagflowDocument] from Markdown that arrives in chunks, such as
+/// an AI answer streamed token by token.
 ///
 /// Append text with [add] (or [addStream]) and call [close] when the source
-/// is done. [document] always holds the current document, listeners are
-/// notified on every change, and [updates] carries the
-/// [TagflowDocumentPatch]es between documents.
+/// is done. [document] always holds the current document, and [updates]
+/// publishes one [MarkdownStreamUpdate], with its [DocumentPatch], per
+/// change. Each update advances the document's revision by one.
 ///
-/// Only the open tail of the text is re-parsed. A top-level block is closed
-/// once the text after it starts a new block that cannot merge back into it;
-/// closed blocks keep their node ids and node instances and are never parsed
-/// again. While the stream is open, a trailing line that may still become
-/// block structure (a fence, list marker, heading marker or table header
-/// waiting for its delimiter row) is held back until it is complete, so
-/// output does not flash between kinds.
+/// Only the open tail of the text is re-parsed. A top-level block is
+/// committed once the text after it starts a new block that cannot merge
+/// back into it; committed blocks keep their ids and instances and are never
+/// parsed again. While the stream is open, a trailing line that may still
+/// become block structure (a fence, list marker, heading marker or table
+/// header waiting for its delimiter row) is held back until it is complete,
+/// so output does not flash between kinds.
 ///
-/// [close] parses the full text once, so the final document matches
-/// [TagflowMarkdownAdapter.parse] with the same `id`, even for constructs
-/// that reach across blocks, such as link reference definitions and
-/// footnotes.
-final class TagflowMarkdownStream extends ChangeNotifier {
-  /// Creates an empty Markdown stream.
-  TagflowMarkdownStream({
-    this.adapter = const TagflowMarkdownAdapter(),
-    String id = _defaultStreamDocumentId,
-    Uri? uri,
-    TagflowMetadata? metadata,
-  }) : _uri = uri,
-       _metadata = metadata,
-       _document = adapter.parse('', id: id, uri: uri, metadata: metadata);
+/// [close] parses the full text once, so the final document has the same
+/// blocks as [MarkdownAdapter.parse], even for constructs that reach across
+/// blocks, such as link reference definitions and footnotes.
+final class MarkdownStream {
+  /// Creates an empty stream that parses with [adapter].
+  MarkdownStream({this.adapter = const MarkdownAdapter()});
 
-  /// Adapter used to parse the text.
-  final TagflowMarkdownAdapter adapter;
+  /// The adapter that parses the text.
+  final MarkdownAdapter adapter;
 
-  final Uri? _uri;
-  final TagflowMetadata? _metadata;
-  final StreamController<TagflowMarkdownStreamUpdate> _updates =
-      StreamController.broadcast();
+  final StreamController<MarkdownStreamUpdate> _updates =
+      StreamController.broadcast(sync: true);
 
   final StringBuffer _committedText = StringBuffer();
   String _tail = '';
-  List<TagflowDocumentNode> _committedNodes = const [];
-  int _committedBlockCount = 0;
-  TagflowDocument _document;
+  List<Block> _committedBlocks = const [];
+  int _committedMarkdownBlocks = 0;
+  int _committedBudget = 0;
+  TagflowDocument _document = TagflowDocument.empty();
   bool _closed = false;
   bool _disposed = false;
 
@@ -103,14 +97,15 @@ final class TagflowMarkdownStream extends ChangeNotifier {
   /// Whether [close] was called.
   bool get isClosed => _closed;
 
-  /// Patches and documents, one event per change.
-  Stream<TagflowMarkdownStreamUpdate> get updates => _updates.stream;
+  /// One event per change of [document]. The stream is done after the final
+  /// update from [close], or after [dispose].
+  Stream<MarkdownStreamUpdate> get updates => _updates.stream;
 
   /// Appends [chunk] and updates [document].
   ///
-  /// Throws [StateError] after [close].
+  /// Throws a [StateError] after [close] or [dispose].
   void add(String chunk) {
-    if (_closed) {
+    if (_closed || _disposed) {
       throw StateError('Cannot add Markdown to a closed stream.');
     }
     if (chunk.isEmpty) return;
@@ -140,125 +135,119 @@ final class TagflowMarkdownStream extends ChangeNotifier {
   void close() {
     if (_closed) return;
     _closed = true;
-    final complete = adapter.parse(
-      text,
-      id: _document.id,
-      uri: _uri,
-      metadata: _metadata,
-    );
-    _publish(complete.children, force: true);
+    _publish(adapter.parse(text).blocks, force: true);
+    unawaited(_updates.close());
   }
 
-  @override
+  /// Stops publishing updates and ends [updates]. The stream takes no more
+  /// text afterwards.
   void dispose() {
     _disposed = true;
     unawaited(_updates.close());
-    super.dispose();
   }
 
   void _update() {
     final visible = _stableText(_tail);
-    final blocks = _parse(visible, _committedBlockCount);
-    final committedNodeCount = _committedNodes.length;
-    final children = [..._committedNodes, ...blocks.nonNulls];
+    final groups = _parse(visible, _committedMarkdownBlocks, _committedBudget);
+    final blocks = groups.flattened.toList();
 
     var newlyCommitted = 0;
     for (final split in _splitPoints(visible).take(_maxCommitAttempts)) {
-      final head = _parse(visible.substring(0, split), _committedBlockCount);
+      final head = _parse(
+        visible.substring(0, split),
+        _committedMarkdownBlocks,
+        _committedBudget,
+      );
       if (head.isEmpty) continue;
+      final headBlocks = head.flattened.toList();
       final rest = _parse(
         visible.substring(split),
-        _committedBlockCount + head.length,
+        _committedMarkdownBlocks + head.length,
+        _committedBudget + _countBlocks(headBlocks),
       );
-      if (!listEquals([...head, ...rest], blocks)) continue;
+      final whole = [...headBlocks, ...rest.flattened];
+      if (!const ListEquality<Block>().equals(whole, blocks)) continue;
 
       _committedText.write(_tail.substring(0, split));
       _tail = _tail.substring(split);
-      _committedBlockCount += head.length;
-      newlyCommitted = head.nonNulls.length;
+      _committedMarkdownBlocks += head.length;
+      _committedBudget += _countBlocks(headBlocks);
+      newlyCommitted = headBlocks.length;
       break;
     }
 
-    _publish(children);
+    final committedCount = _committedBlocks.length;
+    _publish([..._committedBlocks, ...blocks]);
     if (newlyCommitted > 0) {
-      _committedNodes = List.unmodifiable(
-        _document.children.take(committedNodeCount + newlyCommitted),
+      _committedBlocks = List.unmodifiable(
+        _document.blocks.take(committedCount + newlyCommitted),
       );
     }
   }
 
-  List<TagflowDocumentNode?> _parse(String markdown, int firstBlockIndex) {
-    return tagflowAdaptMarkdownBlocks(
-      adapter,
-      markdown,
-      firstBlockIndex: firstBlockIndex,
-      uri: _uri,
+  List<List<Block>> _parse(String markdown, int firstIndex, int usedBlocks) =>
+      parseMarkdownBlocks(
+        adapter,
+        markdown,
+        firstIndex: firstIndex,
+        usedBlocks: usedBlocks,
+      );
+
+  void _publish(List<Block> next, {bool force = false}) {
+    final patch = DocumentPatch(
+      baseRevision: _document.revision,
+      ops: _diff(_document.blocks, next),
     );
-  }
+    if (patch.ops.isEmpty && !force) return;
 
-  void _publish(List<TagflowDocumentNode> children, {bool force = false}) {
-    final patches = _diff(_document.children, children);
-    if (patches.isEmpty && !force) return;
-
-    _document = _document.applyPatches(patches);
+    final result = _document.apply(patch);
+    if (!result.isAccepted) {
+      // The diff only names ids it just read from the current document.
+      throw StateError('Markdown stream produced a rejected patch: $result');
+    }
+    _document = result.value!;
     if (_disposed) return;
     _updates.add(
-      TagflowMarkdownStreamUpdate(
+      MarkdownStreamUpdate(
         document: _document,
-        patches: List.unmodifiable(patches),
+        patch: patch,
         isClosed: _closed,
       ),
     );
-    notifyListeners();
   }
 }
 
-/// Top-level patches from [previous] to [next].
-///
-/// Both lists hold path-based ids in document order, so surviving nodes keep
-/// their relative order and new nodes are inserted before the next surviving
-/// node or appended at the end.
-List<TagflowDocumentPatch> _diff(
-  List<TagflowDocumentNode> previous,
-  List<TagflowDocumentNode> next,
-) {
-  final previousById = {for (final node in previous) node.id: node};
-  final nextIds = {for (final node in next) node.id};
-  final patches = <TagflowDocumentPatch>[
-    for (final node in previous)
-      if (!nextIds.contains(node.id))
-        TagflowDocumentPatch.removeNode(nodeId: node.id),
+/// The ops that turn the top-level [previous] blocks into [next]. Streaming
+/// never reorders blocks, so removes, in-place replaces and inserts after
+/// the preceding block are enough.
+List<BlockOp> _diff(List<Block> previous, List<Block> next) {
+  final before = {for (final block in previous) block.id: block};
+  final nextIds = {for (final block in next) block.id};
+  final ops = <BlockOp>[
+    for (final block in previous)
+      if (!nextIds.contains(block.id)) BlockOp.remove(block.id),
   ];
-
-  var pending = <TagflowDocumentNode>[];
-  for (final node in next) {
-    final old = previousById[node.id];
+  String? preceding;
+  for (final block in next) {
+    final old = before[block.id];
     if (old == null) {
-      pending.add(node);
-      continue;
-    }
-    if (pending.isNotEmpty) {
-      patches.add(
-        TagflowDocumentPatch.insertBefore(
-          siblingNodeId: node.id,
-          nodes: pending,
-        ),
+      ops.add(
+        BlockOp.insert([
+          block,
+        ], at: preceding == null ? Place.start() : Place.after(preceding)),
       );
-      pending = [];
+    } else if (old != block) {
+      ops.add(BlockOp.replace(block.id, block));
     }
-    if (old != node) {
-      patches.add(
-        TagflowDocumentPatch.replaceNode(nodeId: node.id, node: node),
-      );
-    }
+    preceding = block.id;
   }
-  if (pending.isNotEmpty) {
-    patches.add(TagflowDocumentPatch.appendRootChildren(children: pending));
-  }
-  return patches;
+  return ops;
 }
 
-/// The part of an open stream's [text] that is safe to render now.
+int _countBlocks(Iterable<Block> blocks) =>
+    blocks.fold(0, (count, block) => count + 1 + _countBlocks(block.children));
+
+/// The part of an open stream's [text] that is safe to show now.
 ///
 /// Holds back a trailing line that may still become block structure, and a
 /// table header row whose delimiter row has not arrived yet.
@@ -272,15 +261,14 @@ String _stableText(String text) {
   if (partial.isEmpty) {
     // Fall through to the table header check below.
   } else if (inFence) {
-    if (!_fenceCharsOnly.hasMatch(partial)) return text;
-    return complete;
+    return _fenceCharsOnly.hasMatch(partial) ? complete : text;
   } else if (!_isUnstableLine(partial, lines.lastOrNull)) {
     return text;
   }
   if (inFence || lines.isEmpty) return complete;
 
   // A pipe row that starts a block is a potential table header. Until the
-  // delimiter row is complete it would render as a paragraph.
+  // delimiter row is complete it would show as a paragraph.
   final last = lines.last;
   final beforeLast = lines.length > 1 ? lines[lines.length - 2] : null;
   if (_pipeRow.hasMatch(last) &&
@@ -292,7 +280,7 @@ String _stableText(String text) {
 
 bool _isUnstableLine(String partial, String? previousLine) {
   if (_pipeRow.hasMatch(partial)) {
-    // A partial body row renders fine. A potential header or delimiter row
+    // A partial body row shows fine. A potential header or delimiter row
     // does not.
     final previousIsRow =
         previousLine != null && _pipeRow.hasMatch(previousLine);
@@ -310,11 +298,9 @@ bool _endsInsideFence(List<String> lines) {
 }
 
 /// Tracks fenced code blocks line by line: returns the open fence marker
-/// after [line], or `null` outside a fence.
+/// after [line], or null outside a fence.
 String? _nextFence(String? fence, String line) {
-  if (fence == null) {
-    return _fenceOpen.firstMatch(line)?.group(1);
-  }
+  if (fence == null) return _fenceOpen.firstMatch(line)?.group(1);
   final trimmed = line.trim();
   final closes =
       trimmed.length >= fence.length &&
@@ -322,10 +308,10 @@ String? _nextFence(String? fence, String line) {
   return closes ? null : fence;
 }
 
-/// Candidate offsets in [text] where a closed block may end, latest first.
+/// Offsets in [text] where a committed block may end, latest first.
 ///
 /// A candidate is the start of a complete, non-blank line that follows a
-/// blank line outside a fenced code block. Callers still verify that
+/// blank line outside a fenced code block. Callers still check that
 /// splitting there parses the same as the whole text.
 List<int> _splitPoints(String text) {
   final candidates = <int>[];

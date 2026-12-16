@@ -1,0 +1,3 @@
+tags:
+  golden:
+    description: Pixel comparisons against baselines made on Linux with the Flutter version in .fvmrc.

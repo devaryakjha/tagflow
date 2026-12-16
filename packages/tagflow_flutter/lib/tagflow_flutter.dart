@@ -1,0 +1,9 @@
+/// Renders tagflow documents as native Flutter widgets, with a composable
+/// block registry, typed theme tokens and correct semantics for every
+/// block.
+library;
+
+export 'src/block_context.dart' show TagflowBlockContext;
+export 'src/registry.dart';
+export 'src/theme.dart';
+export 'src/view.dart';
