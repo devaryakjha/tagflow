@@ -73,9 +73,7 @@ dart run melos run goldens:update  # regenerate baselines (Linux, Flutter from .
   (`changed`, `stale`, `unknown`, `invalid`) and applies all or nothing.
   `MarkdownStream` publishes one patch per update.
 - **Shared types.** Envelopes, revisions, result codes, decode errors and
-  tree patches come from `kiso`; do not add local copies. kiso is a git
-  dependency until it is on pub.dev, so `tagflow` is `publish_to: none`
-  until then.
+  tree patches come from `kiso`; do not add local copies.
 
 ## Conventions
 
