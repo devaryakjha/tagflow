@@ -76,6 +76,28 @@ void main() {
     expect(json, ['a', 'b']);
   });
 
+  test('should assign positional ids to blocks that leave them out', () {
+    final blocks = TagflowJson.decodeBlocks([
+      {
+        'type': 'paragraph',
+        'spans': ['a'],
+      },
+      {
+        'type': 'quote',
+        'children': [
+          {'type': 'divider'},
+          {'type': 'divider', 'id': 'kept'},
+        ],
+      },
+    ], assignIds: true);
+    expect(TagflowDocument(blocks: blocks).allBlocks.map((b) => b.id), [
+      'b0',
+      'b1',
+      'b1.0',
+      'kept',
+    ]);
+  });
+
   group('should reject', () {
     Map<String, Object?> envelope(List<Object?> blocks) => {
       'format': 'tagflow.document',

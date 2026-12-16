@@ -8,6 +8,11 @@
   `package:tagflow/html.dart`. Rendering moved to `tagflow_flutter`.
 - Tree patches (`DocumentPatch`, `BlockOp`) with a base revision, built on
   kiso. `MarkdownStream` publishes one patch per update.
+- `diffBlocks` turns any rebuilt block list into patch ops, and
+  `DocumentUpdate` is the update type every producer can publish.
+- `TagflowJson.decodeBlocks(assignIds: true)` gives id-less model output
+  positional ids.
+- `MarkdownStream.addStream` closes the stream when its source fails.
 - Removed the legacy converter pipeline, the CSS-like style parser,
   `TagflowOptions` and the separate native block model. The `0.0.x` line
   stays on the `stable` branch.

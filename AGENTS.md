@@ -25,7 +25,8 @@ A Dart pub workspace driven by Melos (root `pubspec.yaml`):
 | `packages/tagflow_flutter` | Renderer: `TagflowView`, `TagflowRegistry`, `TagflowTheme`, semantics |
 
 The Flutter version is pinned in `.fvmrc`, and CI reads the same file. The
-SDK floor is Dart 3.11 and Flutter 3.50, shared with kata and seisei.
+SDK floor is Flutter 3.50.0 and the Dart 3.14 it ships with, for every
+package, including the pure Dart core.
 
 ## Commands
 

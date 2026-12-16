@@ -4,8 +4,10 @@ import 'package:tagflow_flutter/src/block_context.dart';
 import 'package:tagflow_flutter/src/builtins.dart';
 
 /// Builds the widget for a [block] of type [B].
-typedef TagflowBlockBuilder<B extends Block> =
-    Widget Function(TagflowBlockContext context, B block);
+typedef TagflowBlockBuilder<B extends Block> = Widget Function(
+  TagflowBlockContext context,
+  B block,
+);
 
 /// Decides which widget renders each block of a document.
 ///
@@ -40,12 +42,10 @@ class TagflowRegistry {
 
   const TagflowRegistry._({
     required this.extensions,
-    required List<_Override> overrides,
-    required Map<String, TagflowBlockBuilder<EmbedBlock>> embeds,
-    required TagflowBlockBuilder<Block>? fallback,
-  }) : _overrides = overrides,
-       _embeds = embeds,
-       _fallback = fallback;
+    required this._overrides,
+    required this._embeds,
+    required this._fallback,
+  });
 
   /// Registries consulted after this one's own builders, in order.
   final List<TagflowRegistry> extensions;

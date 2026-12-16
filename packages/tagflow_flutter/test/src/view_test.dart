@@ -182,9 +182,8 @@ void main() {
           MediaQuery(
             data: const MediaQueryData(textScaler: TextScaler.linear(2)),
             child: TagflowView(
-              theme: TagflowTheme.fromTheme(
-                ThemeData(),
-              ).copyWith(paragraphStyle: const TextStyle(fontSize: 10)),
+              theme: TagflowTheme.fromTheme(ThemeData())
+                  .copyWith(paragraphStyle: const TextStyle(fontSize: 10)),
               document: _doc([
                 QuoteBlock(id: 'q', children: [_p('p', 'Nested')]),
               ]),
@@ -206,5 +205,20 @@ void main() {
       });
       expect(size, 20);
     });
+  });
+
+  testWidgets('should render each update of a stream view', (tester) async {
+    final stream = MarkdownStream();
+    await tester.pumpWidget(_app(TagflowStreamView(updates: stream.updates)));
+
+    stream.add('First paragraph.\n\n');
+    await tester.pump();
+    expect(find.text('First paragraph.'), findsOneWidget);
+
+    stream
+      ..add('Second.')
+      ..close();
+    await tester.pump();
+    expect(find.text('Second.'), findsOneWidget);
   });
 }

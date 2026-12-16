@@ -1,8 +1,6 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
-import 'package:kiso/kiso.dart' show Place;
-import 'package:meta/meta.dart';
 import 'package:tagflow/src/adapters/markdown.dart';
 import 'package:tagflow/src/model/blocks.dart';
 import 'package:tagflow/src/model/document.dart';
@@ -26,36 +24,12 @@ final _structuralPrefix = RegExp(
 );
 final _fenceCharsOnly = RegExp(r'^ {0,3}(?:`+|~+)[ \t]*$');
 
-/// One update published by [MarkdownStream.updates].
-@immutable
-final class MarkdownStreamUpdate {
-  /// Creates an update.
-  const MarkdownStreamUpdate({
-    required this.document,
-    required this.patch,
-    required this.isClosed,
-  });
-
-  /// The document after this update.
-  final TagflowDocument document;
-
-  /// The patch that turned the previous document into [document]. Send it
-  /// to a remote renderer instead of the whole document. Blocks it does not
-  /// touch are the same instances as before.
-  ///
-  /// Empty only for the final update when closing changed nothing.
-  final DocumentPatch patch;
-
-  /// Whether this is the final update, published by [MarkdownStream.close].
-  final bool isClosed;
-}
-
 /// Builds a [TagflowDocument] from Markdown that arrives in chunks, such as
 /// an AI answer streamed token by token.
 ///
 /// Append text with [add] (or [addStream]) and call [close] when the source
 /// is done. [document] always holds the current document, and [updates]
-/// publishes one [MarkdownStreamUpdate], with its [DocumentPatch], per
+/// publishes one [DocumentUpdate], with its [DocumentPatch], per
 /// change. Each update advances the document's revision by one.
 ///
 /// Only the open tail of the text is re-parsed. A top-level block is
@@ -76,8 +50,9 @@ final class MarkdownStream {
   /// The adapter that parses the text.
   final MarkdownAdapter adapter;
 
-  final StreamController<MarkdownStreamUpdate> _updates =
-      StreamController.broadcast(sync: true);
+  final StreamController<DocumentUpdate> _updates = StreamController.broadcast(
+    sync: true,
+  );
 
   final StringBuffer _committedText = StringBuffer();
   String _tail = '';
@@ -99,7 +74,7 @@ final class MarkdownStream {
 
   /// One event per change of [document]. The stream is done after the final
   /// update from [close], or after [dispose].
-  Stream<MarkdownStreamUpdate> get updates => _updates.stream;
+  Stream<DocumentUpdate> get updates => _updates.stream;
 
   /// Appends [chunk] and updates [document].
   ///
@@ -116,17 +91,21 @@ final class MarkdownStream {
   /// Adds every chunk of [chunks], then calls [close] when [closeOnDone] is
   /// true.
   ///
-  /// The returned future completes when [chunks] is done, and with an error
-  /// when [chunks] reports one.
+  /// The returned future completes when [chunks] is done. When [chunks]
+  /// reports an error, the stream still closes (if [closeOnDone]) with the
+  /// text that arrived, and the future completes with that error.
   Future<void> addStream(
     Stream<String> chunks, {
     bool closeOnDone = true,
   }) async {
-    await for (final chunk in chunks) {
-      if (_disposed) return;
-      add(chunk);
+    try {
+      await for (final chunk in chunks) {
+        if (_disposed) return;
+        add(chunk);
+      }
+    } finally {
+      if (closeOnDone && !_disposed) close();
     }
-    if (closeOnDone && !_disposed) close();
   }
 
   /// Marks the text as complete and publishes the final document.
@@ -196,7 +175,7 @@ final class MarkdownStream {
   void _publish(List<Block> next, {bool force = false}) {
     final patch = DocumentPatch(
       baseRevision: _document.revision,
-      ops: _diff(_document.blocks, next),
+      ops: diffBlocks(_document.blocks, next),
     );
     if (patch.ops.isEmpty && !force) return;
 
@@ -208,40 +187,9 @@ final class MarkdownStream {
     _document = result.value!;
     if (_disposed) return;
     _updates.add(
-      MarkdownStreamUpdate(
-        document: _document,
-        patch: patch,
-        isClosed: _closed,
-      ),
+      DocumentUpdate(document: _document, patch: patch, isClosed: _closed),
     );
   }
-}
-
-/// The ops that turn the top-level [previous] blocks into [next]. Streaming
-/// never reorders blocks, so removes, in-place replaces and inserts after
-/// the preceding block are enough.
-List<BlockOp> _diff(List<Block> previous, List<Block> next) {
-  final before = {for (final block in previous) block.id: block};
-  final nextIds = {for (final block in next) block.id};
-  final ops = <BlockOp>[
-    for (final block in previous)
-      if (!nextIds.contains(block.id)) BlockOp.remove(block.id),
-  ];
-  String? preceding;
-  for (final block in next) {
-    final old = before[block.id];
-    if (old == null) {
-      ops.add(
-        BlockOp.insert([
-          block,
-        ], at: preceding == null ? Place.start() : Place.after(preceding)),
-      );
-    } else if (old != block) {
-      ops.add(BlockOp.replace(block.id, block));
-    }
-    preceding = block.id;
-  }
-  return ops;
 }
 
 int _countBlocks(Iterable<Block> blocks) =>
