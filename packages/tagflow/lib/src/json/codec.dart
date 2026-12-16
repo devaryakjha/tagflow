@@ -1,6 +1,8 @@
+import 'package:kiso/kiso.dart';
 import 'package:tagflow/src/model/blocks.dart';
 import 'package:tagflow/src/model/document.dart';
 import 'package:tagflow/src/model/span.dart';
+import 'package:tagflow/src/patch/patch.dart';
 
 /// The `format` of a document envelope.
 const documentFormat = 'tagflow.document';
@@ -8,27 +10,13 @@ const documentFormat = 'tagflow.document';
 /// The current major version of the document format.
 const documentFormatVersion = 1;
 
-/// Thrown when JSON does not describe a valid document, block or span.
-///
-/// [path] points at the offending value as a JSON Pointer, such as
-/// `/body/blocks/2/spans/0`, so a producer can find its mistake.
-final class TagflowFormatException extends FormatException {
-  /// Creates an exception for the value at [path].
-  const TagflowFormatException(super.message, {required this.path});
-
-  /// The JSON Pointer of the invalid value.
-  final String path;
-
-  @override
-  String toString() => 'TagflowFormatException at $path: $message';
-}
-
 /// Reads and writes documents as JSON.
 ///
 /// The JSON form is the native format of tagflow: the codec maps every
 /// block type one to one, so there is no separate transport model.
 /// Decoding is strict. An unknown block type, an unknown mark, a missing
-/// field or a value of the wrong type fails with a [TagflowFormatException].
+/// field or a value of the wrong type fails with a [DecodeException] whose
+/// path points at the bad value.
 ///
 /// ```json
 /// {
@@ -53,41 +41,44 @@ final class TagflowFormatException extends FormatException {
 /// The codec checks shape only. Run the result through a content policy
 /// before rendering untrusted input.
 abstract final class TagflowJson {
+  /// The `tagflow.document` envelope format, version 1.
+  static final format = JsonFormat<List<Block>>(
+    documentFormat,
+    version: documentFormatVersion,
+    encode: (blocks) => {'blocks': encodeBlocks(blocks)},
+    decode: (body) {
+      if (body is! Map<String, Object?> ||
+          body.keys.any((k) => k != 'blocks')) {
+        throw const DecodeException('expected {blocks}', path: '/body');
+      }
+      return decodeBlocks(body['blocks'], path: '/body/blocks');
+    },
+  );
+
   /// Encodes [document] in its envelope.
-  static Map<String, Object?> encodeDocument(TagflowDocument document) => {
-    'format': documentFormat,
-    'version': documentFormatVersion,
-    'revision': document.revision,
-    'body': {'blocks': encodeBlocks(document.blocks)},
-  };
+  static JsonMap encodeDocument(TagflowDocument document) =>
+      format.encode(document.blocks, revision: document.revision);
 
   /// Decodes a document envelope.
   static TagflowDocument decodeDocument(Object? json) {
-    final envelope = _Reader(json, '');
-    final format = envelope.string('format');
-    if (format != documentFormat) {
-      throw TagflowFormatException(
-        'expected format $documentFormat, got $format',
-        path: '/format',
-      );
-    }
-    final version = envelope.integer('version');
-    if (version != documentFormatVersion) {
-      throw TagflowFormatException(
-        'unsupported version $version',
-        path: '/version',
-      );
-    }
-    final revision = envelope.optionalInteger('revision') ?? 0;
-    final body = envelope.child('body');
+    final envelope = format.decode(json);
     return _build(
       () => TagflowDocument(
-        blocks: decodeBlocks(body.value['blocks'], path: '/body/blocks'),
-        revision: revision,
+        blocks: envelope.body,
+        revision: envelope.revision ?? 0,
       ),
       '/body',
     );
   }
+
+  /// Encodes [patch] for the wire.
+  static JsonMap encodePatch(DocumentPatch patch) =>
+      patch.toJson((op) => op.toJson(encodeBlock));
+
+  /// Decodes a patch. Blocks inside it are decoded as strictly as a
+  /// document.
+  static DocumentPatch decodePatch(Object? json) =>
+      Patch.fromJson(json, (op) => TreeOp.fromJson(op, decodeBlock));
 
   /// Encodes [blocks] without an envelope, for patches and embeds.
   static List<Object?> encodeBlocks(List<Block> blocks) => [
@@ -216,7 +207,7 @@ abstract final class TagflowJson {
               if (item is ListItem)
                 item
               else
-                throw TagflowFormatException(
+                throw DecodeException(
                   'a list holds only items',
                   path: '$path/items/$i',
                 ),
@@ -262,7 +253,7 @@ abstract final class TagflowJson {
               : const {},
           children: r.has('children') ? r.blocks('children') : const [],
         ),
-        _ => throw TagflowFormatException(
+        _ => throw DecodeException(
           'unknown block type $type',
           path: '$path/type',
         ),
@@ -335,7 +326,7 @@ abstract final class TagflowJson {
 }
 
 /// Runs [build], turning a constructor's [ArgumentError] (blank id,
-/// duplicate id, bad heading level) into a [TagflowFormatException].
+/// duplicate id, bad heading level) into a [DecodeException].
 T _build<T>(T Function() build, String path) {
   try {
     return build();
@@ -343,7 +334,7 @@ T _build<T>(T Function() build, String path) {
     // boundary those are data errors, not programmer errors.
     // ignore: avoid_catching_errors
   } on ArgumentError catch (error) {
-    throw TagflowFormatException(
+    throw DecodeException(
       '${error.name ?? 'value'} ${error.message}: ${error.invalidValue}',
       path: path,
     );
@@ -352,21 +343,21 @@ T _build<T>(T Function() build, String path) {
 
 List<Object?> _list(Object? json, String path) {
   if (json is List<Object?>) return json;
-  throw TagflowFormatException('expected a list', path: path);
+  throw DecodeException('expected a list', path: path);
 }
 
 T _enumByName<T extends Enum>(Object? name, List<T> values, String path) {
   for (final value in values) {
     if (value.name == name) return value;
   }
-  throw TagflowFormatException('unknown value $name', path: path);
+  throw DecodeException('unknown value $name', path: path);
 }
 
 final class _Reader {
   _Reader(Object? json, this.path)
     : value = json is Map<String, Object?>
           ? json
-          : throw TagflowFormatException('expected an object', path: path);
+          : throw DecodeException('expected an object', path: path);
 
   final Map<String, Object?> value;
   final String path;
@@ -376,7 +367,7 @@ final class _Reader {
   T _get<T>(String key, String expected) {
     final field = value[key];
     if (field is T) return field;
-    throw TagflowFormatException(
+    throw DecodeException(
       field == null ? 'missing $key' : 'expected $expected',
       path: '$path/$key',
     );
@@ -399,7 +390,7 @@ final class _Reader {
   Uri uri(String key) {
     final raw = string(key);
     return Uri.tryParse(raw) ??
-        (throw TagflowFormatException('malformed URL', path: '$path/$key'));
+        (throw DecodeException('malformed URL', path: '$path/$key'));
   }
 
   T enumValue<T extends Enum>(String key, List<T> values) =>

@@ -55,8 +55,8 @@ dart run melos run goldens:update  # regenerate baselines (Linux, Flutter from .
   their children (`withChildren`). Content that is not built in is an
   `EmbedBlock` with a namespaced type id (`acme.chart@1`). Ids are unique in a
   document; the constructor throws on duplicates.
-- **JSON** (`tagflow/lib/src/json/`). Strict decode with
-  `TagflowFormatException` and a JSON Pointer path. Plain spans may be bare
+- **JSON** (`tagflow/lib/src/json/`). Strict decode with kiso's
+  `DecodeException` and a JSON Pointer path. Plain spans may be bare
   strings. The envelope is `{format: tagflow.document, version: 1, revision,
   body}`.
 - **Content policy** (`tagflow/lib/src/policy/`). Every adapter applies one,
@@ -67,8 +67,15 @@ dart run melos run goldens:update  # regenerate baselines (Linux, Flutter from .
   extensions, then built-ins, then the fallback. Builders render children
   through `TagflowBlockContext.render` so precedence holds at every depth.
   Every block is keyed by its id. Semantics are part of each built-in.
-- **Shared types.** Envelopes, revisions, result codes and tree patches come
-  from `kiso` once it is published; do not add local copies.
+- **Patches** (`tagflow/lib/src/patch/`). A `DocumentPatch` is kiso's
+  `Patch<TreeOp<Block>>`: `replace`, `insert`, `remove` and `move` by block
+  id, based on a revision. `document.apply(patch)` returns a kiso `Result`
+  (`changed`, `stale`, `unknown`, `invalid`) and applies all or nothing.
+  `MarkdownStream` publishes one patch per update.
+- **Shared types.** Envelopes, revisions, result codes, decode errors and
+  tree patches come from `kiso`; do not add local copies. kiso is a git
+  dependency until it is on pub.dev, so `tagflow` is `publish_to: none`
+  until then.
 
 ## Conventions
 

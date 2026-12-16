@@ -61,5 +61,28 @@ final decoded = const ContentPolicy().apply(TagflowJson.decodeDocument(json));
 ```
 
 Decoding is strict: an unknown block type, mark or version fails with a
-`TagflowFormatException` that points at the bad value. Plain spans may be
+`DecodeException` that points at the bad value. Plain spans may be
 written as bare strings to keep model output short.
+
+## Patches
+
+A document changes only through a patch based on its revision. It applies
+all or nothing and returns a result instead of throwing.
+
+```dart
+final result = document.apply(
+  DocumentPatch(
+    baseRevision: document.revision,
+    ops: [
+      BlockOp.insert([DividerBlock(id: 'rule')], at: Place.after('intro')),
+      BlockOp.move('title', to: Place.end()),
+    ],
+  ),
+);
+if (result.isChanged) print(result.value!.revision);
+```
+
+A patch for an older revision comes back `stale`, an unknown id `unknown`,
+and a change that would break the document, such as a duplicate id,
+`invalid`. Patches travel as JSON with `TagflowJson.encodePatch` and
+`decodePatch`.

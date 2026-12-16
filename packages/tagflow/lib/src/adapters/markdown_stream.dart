@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
+import 'package:kiso/kiso.dart' show Place;
 import 'package:meta/meta.dart';
 import 'package:tagflow/src/adapters/markdown.dart';
 import 'package:tagflow/src/model/blocks.dart';
 import 'package:tagflow/src/model/document.dart';
+import 'package:tagflow/src/patch/patch.dart';
 
 /// How many split points one update tries before giving up on committing.
 const _maxCommitAttempts = 3;
@@ -30,20 +32,19 @@ final class MarkdownStreamUpdate {
   /// Creates an update.
   const MarkdownStreamUpdate({
     required this.document,
-    required this.changedIds,
-    required this.removedIds,
+    required this.patch,
     required this.isClosed,
   });
 
   /// The document after this update.
   final TagflowDocument document;
 
-  /// The ids of top-level blocks that were added or replaced, in document
-  /// order. Every other top-level block is the same instance as before.
-  final List<String> changedIds;
-
-  /// The ids of top-level blocks that were removed.
-  final List<String> removedIds;
+  /// The patch that turned the previous document into [document]. Send it
+  /// to a remote renderer instead of the whole document. Blocks it does not
+  /// touch are the same instances as before.
+  ///
+  /// Empty only for the final update when closing changed nothing.
+  final DocumentPatch patch;
 
   /// Whether this is the final update, published by [MarkdownStream.close].
   final bool isClosed;
@@ -54,8 +55,8 @@ final class MarkdownStreamUpdate {
 ///
 /// Append text with [add] (or [addStream]) and call [close] when the source
 /// is done. [document] always holds the current document, and [updates]
-/// publishes one [MarkdownStreamUpdate] per change. Each update advances the
-/// document's revision by one.
+/// publishes one [MarkdownStreamUpdate], with its [DocumentPatch], per
+/// change. Each update advances the document's revision by one.
 ///
 /// Only the open tail of the text is re-parsed. A top-level block is
 /// committed once the text after it starts a new block that cannot merge
@@ -193,40 +194,54 @@ final class MarkdownStream {
       );
 
   void _publish(List<Block> next, {bool force = false}) {
-    final previous = {for (final block in _document.blocks) block.id: block};
-    final changedIds = <String>[];
-    final blocks = <Block>[];
-    for (final block in next) {
-      final old = previous[block.id];
-      if (old != null && old == block) {
-        blocks.add(old);
-      } else {
-        blocks.add(block);
-        changedIds.add(block.id);
-      }
-    }
-    final nextIds = {for (final block in next) block.id};
-    final removedIds = [
-      for (final id in previous.keys)
-        if (!nextIds.contains(id)) id,
-    ];
-    if (changedIds.isEmpty && removedIds.isEmpty && !force) return;
-
-    // TODO(patches): emit tree patches here.
-    _document = TagflowDocument(
-      blocks: blocks,
-      revision: _document.revision + 1,
+    final patch = DocumentPatch(
+      baseRevision: _document.revision,
+      ops: _diff(_document.blocks, next),
     );
+    if (patch.ops.isEmpty && !force) return;
+
+    final result = _document.apply(patch);
+    if (!result.isAccepted) {
+      // The diff only names ids it just read from the current document.
+      throw StateError('Markdown stream produced a rejected patch: $result');
+    }
+    _document = result.value!;
     if (_disposed) return;
     _updates.add(
       MarkdownStreamUpdate(
         document: _document,
-        changedIds: List.unmodifiable(changedIds),
-        removedIds: List.unmodifiable(removedIds),
+        patch: patch,
         isClosed: _closed,
       ),
     );
   }
+}
+
+/// The ops that turn the top-level [previous] blocks into [next]. Streaming
+/// never reorders blocks, so removes, in-place replaces and inserts after
+/// the preceding block are enough.
+List<BlockOp> _diff(List<Block> previous, List<Block> next) {
+  final before = {for (final block in previous) block.id: block};
+  final nextIds = {for (final block in next) block.id};
+  final ops = <BlockOp>[
+    for (final block in previous)
+      if (!nextIds.contains(block.id)) BlockOp.remove(block.id),
+  ];
+  String? preceding;
+  for (final block in next) {
+    final old = before[block.id];
+    if (old == null) {
+      ops.add(
+        BlockOp.insert([
+          block,
+        ], at: preceding == null ? Place.start() : Place.after(preceding)),
+      );
+    } else if (old != block) {
+      ops.add(BlockOp.replace(block.id, block));
+    }
+    preceding = block.id;
+  }
+  return ops;
 }
 
 int _countBlocks(Iterable<Block> blocks) =>

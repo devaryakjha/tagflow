@@ -1,13 +1,15 @@
 import 'package:collection/collection.dart';
+import 'package:kiso/kiso.dart';
 import 'package:meta/meta.dart';
 import 'package:tagflow/src/model/blocks.dart';
+import 'package:tagflow/src/patch/patch.dart';
 
 /// A rich content document: an ordered list of [blocks] at a [revision].
 ///
 /// A document is an immutable value. It changes only through a patch, which
-/// returns a new document with the next revision (see `TagflowDocument.apply`
-/// in the patch library). Every block id is unique within the document, so a
-/// patch, a widget key or an interaction target can address any block by id.
+/// returns a new document with the next revision (see [apply]). Every block
+/// id is unique within the document, so a patch, a widget key or an
+/// interaction target can address any block by id.
 @immutable
 final class TagflowDocument {
   /// Creates a document of [blocks] at [revision].
@@ -52,6 +54,32 @@ final class TagflowDocument {
     }
 
     yield* walk(blocks);
+  }
+
+  /// Applies [patch], all or nothing.
+  ///
+  /// Returns the new document at the next revision when the patch changes
+  /// something. The result is `stale` when [DocumentPatch.baseRevision] is
+  /// not this [revision], `unknown` when an op names a missing id, and
+  /// `invalid` when the result would break the document, such as a
+  /// duplicate id or a paragraph directly inside a list. A rejected patch
+  /// changes nothing.
+  Result<TagflowDocument> apply(DocumentPatch patch) {
+    if (patch.baseRevision != revision) {
+      return Result.rejected(
+        ResultCode.stale,
+        'Patch is based on revision ${patch.baseRevision}, '
+        'document is at $revision.',
+      );
+    }
+    final result = blockTree.apply(blocks, patch.ops);
+    return switch (result.code) {
+      ResultCode.changed => Result.changed(
+        TagflowDocument(blocks: result.value!, revision: patch.revision),
+      ),
+      ResultCode.unchanged => Result.unchanged(this),
+      final code => Result.rejected(code, result.message),
+    };
   }
 
   @override

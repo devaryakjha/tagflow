@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:tagflow/tagflow.dart';
 import 'package:test/test.dart';
 
@@ -57,18 +59,24 @@ void main() {
     expect(stream.document.blocks.last, isA<ListBlock>());
   });
 
-  test('should publish one revision per update with changed ids', () async {
+  test('should publish patches that rebuild the document remotely', () async {
     final stream = MarkdownStream();
     final updates = <MarkdownStreamUpdate>[];
     final done = stream.updates.forEach(updates.add);
-    stream
-      ..add('a\n\n')
-      ..add('b')
-      ..close();
+    for (var i = 0; i < _answer.length; i += 5) {
+      stream.add(_answer.substring(i, min(i + 5, _answer.length)));
+    }
+    stream.close();
     await done;
 
-    expect(updates.map((u) => u.document.revision), [1, 2, 3]);
-    expect(updates[1].changedIds, ['b1']);
+    var remote = TagflowDocument.empty();
+    for (final update in updates) {
+      final json = TagflowJson.encodePatch(update.patch);
+      final result = remote.apply(TagflowJson.decodePatch(json));
+      expect(result.isAccepted, isTrue, reason: '$result');
+      remote = result.value!;
+    }
+    expect(remote, stream.document);
     expect(updates.last.isClosed, isTrue);
     expect(() => stream.add('x'), throwsStateError);
   });

@@ -85,9 +85,7 @@ void main() {
 
     void rejects(Object? json, String path) => expect(
       () => TagflowJson.decodeDocument(json),
-      throwsA(
-        isA<TagflowFormatException>().having((e) => e.path, 'path', path),
-      ),
+      throwsA(isA<DecodeException>().having((e) => e.path, 'path', path)),
     );
 
     test('an unknown version', () {
