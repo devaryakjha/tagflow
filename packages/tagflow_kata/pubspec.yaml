@@ -1,0 +1,31 @@
+name: tagflow_kata
+description: Reads tagflow documents block by block with a kata cursor, and makes links, task items, disclosures and code copy buttons kata targets.
+version: 1.0.0-dev.0
+# Development depends on sibling repos by git; publish only at milestones,
+# after switching those back to hosted versions.
+publish_to: none
+repository: https://github.com/karyalabs/tagflow
+homepage: https://github.com/karyalabs/tagflow/tree/main/packages/tagflow_kata
+issue_tracker: https://github.com/karyalabs/tagflow/issues
+
+environment:
+  sdk: ">=3.14.0 <4.0.0"
+  flutter: ">=3.50.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  kata:
+    git:
+      url: https://github.com/karyalabs/kata.git
+      ref: rebuild
+      path: packages/kata
+  meta: ^1.15.0
+  tagflow: ^1.0.0-dev.0
+  tagflow_flutter: ^1.0.0-dev.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

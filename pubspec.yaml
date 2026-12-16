@@ -7,6 +7,14 @@ environment:
 workspace:
   - packages/tagflow
   - packages/tagflow_flutter
+  - packages/tagflow_kata
+
+# kata asks for kiso by version; development uses kiso's main branch.
+dependency_overrides:
+  kiso:
+    git:
+      url: https://github.com/karyalabs/kiso.git
+      ref: main
 
 dev_dependencies:
   melos: ^7.8.1

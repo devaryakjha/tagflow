@@ -20,6 +20,9 @@
   and HTML adapters.
 - [`tagflow_flutter`](packages/tagflow_flutter): `TagflowView`, the component
   registry, a typed theme and semantics for every block.
+- [`tagflow_kata`](packages/tagflow_kata): reads documents block by block
+  on a kata cursor, with links, tasks, disclosures and copy buttons as
+  targets.
 
 ```dart
 TagflowView(

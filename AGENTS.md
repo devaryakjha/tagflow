@@ -23,6 +23,7 @@ A Dart pub workspace driven by Melos (root `pubspec.yaml`):
 | --- | --- |
 | `packages/tagflow` | Pure Dart: model, JSON codec, content policy, Markdown and HTML adapters |
 | `packages/tagflow_flutter` | Renderer: `TagflowView`, `TagflowRegistry`, `TagflowTheme`, semantics |
+| `packages/tagflow_kata` | kata bridge: `DocumentReader` cursor and `TagflowReaderView` |
 
 The Flutter version is pinned in `.fvmrc`, and CI reads the same file. The
 SDK floor is Flutter 3.50.0 and the Dart 3.14 it ships with, for every
