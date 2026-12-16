@@ -61,7 +61,7 @@ void main() {
 
   test('should publish patches that rebuild the document remotely', () async {
     final stream = MarkdownStream();
-    final updates = <MarkdownStreamUpdate>[];
+    final updates = <DocumentUpdate>[];
     final done = stream.updates.forEach(updates.add);
     for (var i = 0; i < _answer.length; i += 5) {
       stream.add(_answer.substring(i, min(i + 5, _answer.length)));
@@ -98,5 +98,18 @@ void main() {
       stream.close();
       expect(stream.document.blocks, expected, reason: '$size');
     }
+  });
+
+  test('should close with the text so far when the source fails', () async {
+    final stream = MarkdownStream();
+    final source = Stream<String>.multi((sink) {
+      sink
+        ..add('# Partial')
+        ..addError(StateError('connection lost'))
+        ..close();
+    });
+    await expectLater(stream.addStream(source), throwsStateError);
+    expect(stream.isClosed, isTrue);
+    expect(stream.document.blocks.single, isA<HeadingBlock>());
   });
 }

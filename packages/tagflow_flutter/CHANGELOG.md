@@ -4,3 +4,4 @@
 
 - First release: `TagflowView`, `TagflowRegistry`, `TagflowTheme` and
   semantics for every block.
+- `TagflowStreamView` renders a stream of `DocumentUpdate`s.

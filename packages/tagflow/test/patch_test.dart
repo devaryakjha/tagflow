@@ -119,4 +119,25 @@ void main() {
       throwsA(isA<DecodeException>()),
     );
   });
+
+  group('should diff blocks into a patch that rebuilds the target', () {
+    final a = _p('a', 'a');
+    final b = _p('b', 'b');
+    final c = _p('c', 'c');
+    for (final (name, before, after) in [
+      ('appended and edited', [a, b], [a, _p('b', 'b2'), c]),
+      ('removed and inserted first', [a, b], [c, b]),
+      ('reordered', [a, b, c], [c, a, b]),
+      ('emptied', [a, b], <Block>[]),
+    ]) {
+      test(name, () {
+        final document = TagflowDocument(blocks: before);
+        final result = document.apply(
+          DocumentPatch(baseRevision: 0, ops: diffBlocks(before, after)),
+        );
+        expect(result.isAccepted, isTrue, reason: '$result');
+        expect(result.value!.blocks, after);
+      });
+    }
+  });
 }

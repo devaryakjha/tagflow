@@ -5,5 +5,6 @@ library;
 
 export 'src/block_context.dart' show TagflowBlockContext;
 export 'src/registry.dart';
+export 'src/stream_view.dart';
 export 'src/theme.dart';
 export 'src/view.dart';

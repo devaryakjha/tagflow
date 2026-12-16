@@ -206,4 +206,19 @@ void main() {
       expect(size, 20);
     });
   });
+
+  testWidgets('should render each update of a stream view', (tester) async {
+    final stream = MarkdownStream();
+    await tester.pumpWidget(_app(TagflowStreamView(updates: stream.updates)));
+
+    stream.add('First paragraph.\n\n');
+    await tester.pump();
+    expect(find.text('First paragraph.'), findsOneWidget);
+
+    stream
+      ..add('Second.')
+      ..close();
+    await tester.pump();
+    expect(find.text('Second.'), findsOneWidget);
+  });
 }

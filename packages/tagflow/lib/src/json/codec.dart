@@ -86,11 +86,30 @@ abstract final class TagflowJson {
   ];
 
   /// Decodes a list of blocks found at [path].
-  static List<Block> decodeBlocks(Object? json, {String path = ''}) {
+  ///
+  /// With [assignIds], a block may leave out its `id`, and gets one from its
+  /// position, the same scheme `MarkdownAdapter` uses: `b0`, `b1`, then
+  /// `b1.0` for the first child of `b1`. This suits model output, where
+  /// asking a model for unique ids wastes tokens and invites collisions.
+  /// Explicit ids still win, and a collision with an assigned id fails as a
+  /// duplicate.
+  static List<Block> decodeBlocks(
+    Object? json, {
+    String path = '',
+    bool assignIds = false,
+  }) => _blocks(json, path, assignIds ? '' : null);
+
+  /// Decodes blocks; [parentId] is null when ids are required, or the id
+  /// that assigned ids extend ('' at the top level).
+  static List<Block> _blocks(Object? json, String path, String? parentId) {
     final list = _list(json, path);
     return [
       for (var i = 0; i < list.length; i++)
-        decodeBlock(list[i], path: '$path/$i'),
+        _block(list[i], '$path/$i', switch (parentId) {
+          null => null,
+          '' => 'b$i',
+          final parent => '$parent.$i',
+        }),
     ];
   }
 
@@ -186,10 +205,17 @@ abstract final class TagflowJson {
   };
 
   /// Decodes one block found at [path].
-  static Block decodeBlock(Object? json, {String path = ''}) {
-    final r = _Reader(json, path);
-    final type = r.string('type');
-    final id = r.string('id');
+  static Block decodeBlock(Object? json, {String path = ''}) =>
+      _block(json, path, null);
+
+  static Block _block(Object? json, String path, String? assignedId) {
+    final fields = _Reader(json, path);
+    final type = fields.string('type');
+    final id = assignedId != null && !fields.has('id')
+        ? assignedId
+        : fields.string('id');
+    // With assigned ids, children extend this block's id.
+    final r = assignedId == null ? fields : _Reader(json, path, id);
     return _build(
       () => switch (type) {
         'paragraph' => ParagraphBlock(id: id, spans: r.spans('spans')),
@@ -312,7 +338,11 @@ abstract final class TagflowJson {
         [
           for (final (j, cell) in _list(row, '${r.path}/rows/$i').indexed)
             TableCell(
-              children: decodeBlocks(cell, path: '${r.path}/rows/$i/$j'),
+              children: _blocks(
+                cell,
+                '${r.path}/rows/$i/$j',
+                r.idBase == null ? null : '$id.$i.$j',
+              ),
             ),
         ],
     ];
@@ -354,13 +384,16 @@ T _enumByName<T extends Enum>(Object? name, List<T> values, String path) {
 }
 
 final class _Reader {
-  _Reader(Object? json, this.path)
+  _Reader(Object? json, this.path, [this.idBase])
     : value = json is Map<String, Object?>
           ? json
           : throw DecodeException('expected an object', path: path);
 
   final Map<String, Object?> value;
   final String path;
+
+  /// The id children's assigned ids extend, or null when ids are required.
+  final String? idBase;
 
   bool has(String key) => value[key] != null;
 
@@ -400,5 +433,5 @@ final class _Reader {
       TagflowJson.decodeSpans(value[key], path: '$path/$key');
 
   List<Block> blocks(String key) =>
-      TagflowJson.decodeBlocks(value[key], path: '$path/$key');
+      TagflowJson._blocks(value[key], '$path/$key', idBase);
 }

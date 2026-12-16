@@ -1,5 +1,7 @@
 import 'package:kiso/kiso.dart';
+import 'package:meta/meta.dart';
 import 'package:tagflow/src/model/blocks.dart';
+import 'package:tagflow/src/model/document.dart';
 
 /// One tree operation on a document's blocks: `replace`, `insert`, `remove`
 /// or `move`, addressed by block id. See kiso's [TreeOp].
@@ -42,3 +44,78 @@ final blockTree = TreeAccess<Block>(
     }
   },
 );
+
+/// The ops that turn the top-level [previous] blocks into [next], matching
+/// blocks by id.
+///
+/// Blocks missing from [next] are removed, new ones inserted, blocks whose
+/// content changed replaced, and blocks that changed place moved. Equal
+/// blocks are left alone, so a renderer keeps their state. Any producer that
+/// rebuilds a document, such as a model writing a reply, can stream its
+/// changes this way:
+///
+/// ```dart
+/// final patch = DocumentPatch(
+///   baseRevision: current.revision,
+///   ops: diffBlocks(current.blocks, rebuilt),
+/// );
+/// ```
+///
+/// Changes inside a block come out as one `replace` of that top-level block.
+List<BlockOp> diffBlocks(List<Block> previous, List<Block> next) {
+  final before = {for (final block in previous) block.id: block};
+  final nextIds = {for (final block in next) block.id};
+  final ops = <BlockOp>[
+    for (final block in previous)
+      if (!nextIds.contains(block.id)) BlockOp.remove(block.id),
+  ];
+  final order = [
+    for (final block in previous)
+      if (nextIds.contains(block.id)) block.id,
+  ];
+  for (var i = 0; i < next.length; i++) {
+    final block = next[i];
+    final place = i == 0 ? Place.start() : Place.after(next[i - 1].id);
+    final old = before[block.id];
+    if (old == null) {
+      ops.add(BlockOp.insert([block], at: place));
+      order.insert(i, block.id);
+      continue;
+    }
+    if (order[i] != block.id) {
+      ops.add(BlockOp.move(block.id, to: place));
+      order
+        ..remove(block.id)
+        ..insert(i, block.id);
+    }
+    if (old != block) ops.add(BlockOp.replace(block.id, block));
+  }
+  return ops;
+}
+
+/// One change to a live document: the [document] after it and the [patch]
+/// that produced it.
+///
+/// Producers such as `MarkdownStream` publish these. Apply [patch] to a
+/// remote copy, or render [document] directly.
+@immutable
+final class DocumentUpdate {
+  /// Creates an update.
+  const DocumentUpdate({
+    required this.document,
+    required this.patch,
+    this.isClosed = false,
+  });
+
+  /// The document after this update.
+  final TagflowDocument document;
+
+  /// The patch that turned the previous document into [document]. Blocks it
+  /// does not touch are the same instances as before.
+  ///
+  /// A producer may publish an empty patch with its final update.
+  final DocumentPatch patch;
+
+  /// Whether this is the producer's last update.
+  final bool isClosed;
+}
