@@ -1,6 +1,9 @@
 name: tagflow_flutter
 description: Renders tagflow documents as native Flutter widgets, with a component registry, a typed theme and correct semantics for every block.
 version: 1.0.0-dev.0
+# Development depends on sibling repos by git; publish only at milestones,
+# after switching those back to hosted versions.
+publish_to: none
 repository: https://github.com/karyalabs/tagflow
 homepage: https://github.com/karyalabs/tagflow/tree/main/packages/tagflow_flutter
 issue_tracker: https://github.com/karyalabs/tagflow/issues
