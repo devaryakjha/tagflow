@@ -10,7 +10,7 @@ void main() {
         id: 'p',
         spans: [
           Span('plain '),
-          Span('bold', marks: {Mark.strong}),
+          Span('bold', marks: const {Mark.strong}),
           Span('link', link: Uri.parse('https://example.com')),
         ],
       ),
@@ -28,7 +28,10 @@ void main() {
           ),
         ],
       ),
-      QuoteBlock(id: 'q', children: [DividerBlock(id: 'd')]),
+      QuoteBlock(
+        id: 'q',
+        children: [DividerBlock(id: 'd')],
+      ),
       CalloutBlock(
         id: 'c',
         tone: CalloutTone.warning,

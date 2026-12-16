@@ -7,3 +7,4 @@ export 'src/json/codec.dart';
 export 'src/model/blocks.dart';
 export 'src/model/document.dart';
 export 'src/model/span.dart';
+export 'src/policy/content_policy.dart';
