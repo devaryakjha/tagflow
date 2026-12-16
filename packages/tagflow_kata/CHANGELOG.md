@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Tapping a task item, or activating its checkbox with a screen reader,
+  sends the same `ChangeDocument` as Enter (`DocumentReader.toggleTask`).
+
 ## 1.0.0-dev.0
 
 - First version: `DocumentReader` reads a tagflow document block by block

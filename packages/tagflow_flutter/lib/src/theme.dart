@@ -1,10 +1,6 @@
 import 'dart:ui' show lerpDouble;
 
-// The material library is deprecated in favor of package:material_ui, but
-// apps on Flutter 3.50 still put their ThemeData in it, so a theme
-// extension has to live there to be found.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tagflow/tagflow.dart' show CalloutTone;
 
 /// The typed design tokens a `TagflowView` renders with.

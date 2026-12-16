@@ -1,8 +1,5 @@
-// Tests host the view in a MaterialApp, which still lives in the deprecated
-// material library on Flutter 3.50 (see lib/src/theme.dart).
-// ignore_for_file: deprecated_member_use
-import 'package:flutter/material.dart' hide TableCell;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide TableCell;
 import 'package:tagflow/tagflow.dart';
 import 'package:tagflow_flutter/tagflow_flutter.dart';
 

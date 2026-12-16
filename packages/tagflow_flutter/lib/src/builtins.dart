@@ -100,28 +100,42 @@ Widget _listItem(TagflowBlockContext context, ListItem item) {
               .scale(style.fontSize ?? 16),
         );
 
+  final onTask = context.onTask;
+  final toggle = checked == null || onTask == null ? null : () => onTask(item);
+  final semantic = Semantics(
+    label: 'Item ${position + 1} of ${items.length}',
+    checked: checked,
+    onTap: toggle,
+    excludeSemantics: true,
+    child: marker,
+  );
+  final row = Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      // The marker takes at least the indent and grows for long numbers.
+      ConstrainedBox(
+        constraints: BoxConstraints(minWidth: theme.listIndent),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(end: 6),
+          child: semantic,
+        ),
+      ),
+      Expanded(child: context.renderAll(item.children)),
+    ],
+  );
   return Semantics(
     container: true,
     role: SemanticsRole.listItem,
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // The marker takes at least the indent and grows for long numbers.
-        ConstrainedBox(
-          constraints: BoxConstraints(minWidth: theme.listIndent),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(end: 6),
-            child: Semantics(
-              label: 'Item ${position + 1} of ${items.length}',
-              checked: checked,
-              excludeSemantics: true,
-              child: marker,
-            ),
+    // A tap anywhere on a task item toggles it, which gives touch a large
+    // target; links inside it still win their own taps.
+    child: toggle == null
+        ? row
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: toggle,
+            excludeFromSemantics: true,
+            child: MouseRegion(cursor: SystemMouseCursors.click, child: row),
           ),
-        ),
-        Expanded(child: context.renderAll(item.children)),
-      ],
-    ),
   );
 }
 

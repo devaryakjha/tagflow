@@ -1,6 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
-import 'package:tagflow/tagflow.dart' show Block, Mark, Span;
+import 'package:tagflow/tagflow.dart' show Block, ListItem, Mark, Span;
 import 'package:tagflow_flutter/src/builtins.dart';
 import 'package:tagflow_flutter/src/registry.dart';
 import 'package:tagflow_flutter/src/theme.dart';
@@ -37,6 +37,10 @@ final class TagflowBlockContext {
   /// Called with the target of a link the reader activates, or null when
   /// links are not interactive.
   ValueChanged<Uri>? get onLink => _scope.onLink;
+
+  /// Called with a task item whose checkbox the reader taps, or null when
+  /// tasks are read-only.
+  ValueChanged<ListItem>? get onTask => _scope.onTask;
 
   /// Renders [block] through the registry, keyed by its id so it keeps its
   /// state while it stays in the document.
@@ -150,6 +154,7 @@ final class ViewScope {
     required this.registry,
     required this.theme,
     required this.onLink,
+    this.onTask,
   });
 
   /// The registry blocks render through.
@@ -160,6 +165,9 @@ final class ViewScope {
 
   /// The link callback.
   final ValueChanged<Uri>? onLink;
+
+  /// The task callback.
+  final ValueChanged<ListItem>? onTask;
 }
 
 /// Creates the context the top-level blocks of a view render from.

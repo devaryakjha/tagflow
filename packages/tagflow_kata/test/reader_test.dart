@@ -1,10 +1,7 @@
-// The widget test hosts the view in a MaterialApp, which still lives in the
-// deprecated material library on Flutter 3.50.
-// ignore_for_file: deprecated_member_use
-import 'package:flutter/material.dart' hide TableCell;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kata/kata.dart';
+import 'package:material_ui/material_ui.dart' hide TableCell;
 import 'package:tagflow/tagflow.dart';
 import 'package:tagflow_kata/tagflow_kata.dart';
 
@@ -128,5 +125,17 @@ void main() {
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     expect(reader.expanded, isEmpty);
+
+    await tester.tap(find.text('Ship it'));
+    expect(
+      actions.last,
+      isA<ChangeDocument>().having(
+        (action) =>
+            reader.document.apply(action.patch).value!.find(reader.units[2].id),
+        'item',
+        isA<ListItem>().having((item) => item.checked, 'checked', isTrue),
+      ),
+    );
+    expect(reader.activeTarget?.label, 'Checkbox, not checked');
   });
 }
