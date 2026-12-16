@@ -1,6 +1,9 @@
 name: tagflow
 description: A typed rich content document for Dart, with one JSON wire format, tree patches, a content policy and Markdown and HTML adapters.
 version: 1.0.0-dev.0
+# Development depends on sibling repos by git; publish only at milestones,
+# after switching those back to hosted versions.
+publish_to: none
 repository: https://github.com/karyalabs/tagflow
 homepage: https://github.com/karyalabs/tagflow/tree/main/packages/tagflow
 issue_tracker: https://github.com/karyalabs/tagflow/issues
@@ -14,7 +17,10 @@ resolution: workspace
 dependencies:
   collection: ^1.19.0
   html: ^0.15.5
-  kiso: ^0.1.0-dev.1
+  kiso:
+    git:
+      url: https://github.com/karyalabs/kiso.git
+      ref: main
   markdown: ^7.3.1
   meta: ^1.15.0
 

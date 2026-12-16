@@ -75,6 +75,12 @@ dart run melos run goldens:update  # regenerate baselines (Linux, Flutter from .
   `MarkdownStream` publishes one patch per update.
 - **Shared types.** Envelopes, revisions, result codes, decode errors and
   tree patches come from `kiso`; do not add local copies.
+- **Dependencies on sibling repos.** During development, kiso (and later
+  kata) come in by git from their `main` branch, so a merged change arrives
+  with `dart pub upgrade`, and the packages are `publish_to: none`. Publish
+  only at milestones: switch those to hosted versions in one pass, then
+  release. To edit two repos at once locally, point a
+  `pubspec_overrides.yaml` at your checkouts (do not commit it).
 
 ## Conventions
 
@@ -109,6 +115,8 @@ dart run melos run goldens:update  # regenerate baselines (Linux, Flutter from .
 - Bump versions in the package `pubspec.yaml` and changelog, then push a tag:
   `tagflow-v<version>` or `tagflow_flutter-v<version>`. The publish workflows
   check the tag against the pubspec and publish through pub.dev OIDC.
-- Run `dart run melos run publish:dry-run` before tagging.
+- At a milestone, switch git dependencies to hosted versions, remove
+  `publish_to: none`, and run `dart run melos run publish:dry-run` before
+  tagging.
 - The plan to 1.0 is on the Canvas project board
   (https://github.com/orgs/karyalabs/projects/1).

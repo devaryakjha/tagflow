@@ -62,3 +62,4 @@ examples/tagflow/packages/
 
 # Golden test failure output
 **/failures/
+pubspec_overrides.yaml
