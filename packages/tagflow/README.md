@@ -40,7 +40,12 @@ an `EmbedBlock` with a namespaced type such as `acme.chart@1`.
 
 ```dart
 final fromMarkdown = const MarkdownAdapter().parse('# Hello\n\n- [x] done');
+final markdown = const MarkdownWriter().write(fromMarkdown);
 ```
+
+`MarkdownWriter` writes a document back as Markdown that the adapter reads
+to the same blocks, so content stored as Markdown can be edited through
+patches (checking a task, for example) and saved again.
 
 `package:tagflow/html.dart` adds `HtmlAdapter`. Both run every link and image
 through a `ContentPolicy`: only `http`, `https` and `mailto` links, no `data:`

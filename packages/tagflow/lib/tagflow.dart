@@ -8,6 +8,7 @@ export 'package:kiso/kiso.dart'
 
 export 'src/adapters/markdown.dart' show MarkdownAdapter;
 export 'src/adapters/markdown_stream.dart';
+export 'src/adapters/markdown_writer.dart';
 export 'src/json/codec.dart';
 export 'src/model/blocks.dart';
 export 'src/model/document.dart';
