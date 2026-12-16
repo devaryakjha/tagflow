@@ -57,9 +57,8 @@ Widget defaultFallback(TagflowBlockContext context, Block block) {
     return Text(
       'Unsupported content',
       style: context.theme.mutedStyle.copyWith(
-        fontSize: MediaQuery.textScalerOf(
-          context.buildContext,
-        ).scale(context.theme.mutedStyle.fontSize ?? 12),
+        fontSize: MediaQuery.textScalerOf(context.buildContext)
+            .scale(context.theme.mutedStyle.fontSize ?? 12),
       ),
       textScaler: TextScaler.noScaling,
     );
@@ -97,9 +96,8 @@ Widget _listItem(TagflowBlockContext context, ListItem item) {
       : _Checkbox(
           checked: checked,
           color: theme.linkStyle.color ?? style.color ?? theme.dividerColor,
-          size: MediaQuery.textScalerOf(
-            context.buildContext,
-          ).scale(style.fontSize ?? 16),
+          size: MediaQuery.textScalerOf(context.buildContext)
+              .scale(style.fontSize ?? 16),
         );
 
   return Semantics(

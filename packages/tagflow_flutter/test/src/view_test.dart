@@ -182,9 +182,8 @@ void main() {
           MediaQuery(
             data: const MediaQueryData(textScaler: TextScaler.linear(2)),
             child: TagflowView(
-              theme: TagflowTheme.fromTheme(
-                ThemeData(),
-              ).copyWith(paragraphStyle: const TextStyle(fontSize: 10)),
+              theme: TagflowTheme.fromTheme(ThemeData())
+                  .copyWith(paragraphStyle: const TextStyle(fontSize: 10)),
               document: _doc([
                 QuoteBlock(id: 'q', children: [_p('p', 'Nested')]),
               ]),

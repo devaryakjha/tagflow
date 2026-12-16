@@ -430,9 +430,9 @@ bool _checked(md.Element checkbox) =>
 ColumnAlignment _alignment(md.Element cell) {
   final align =
       cell.attributes['align'] ??
-      RegExp(
-        r'text-align:\s*(\w+)',
-      ).firstMatch(cell.attributes['style'] ?? '')?.group(1);
+      RegExp(r'text-align:\s*(\w+)')
+          .firstMatch(cell.attributes['style'] ?? '')
+          ?.group(1);
   return switch (align) {
     'center' => ColumnAlignment.center,
     'right' => ColumnAlignment.end,

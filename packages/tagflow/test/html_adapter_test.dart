@@ -208,9 +208,8 @@ void main() {
 
   test('should drop blocks past the depth limit', () {
     final html = '${'<blockquote>' * 100}x${'</blockquote>' * 100}';
-    final document = const HtmlAdapter(
-      policy: ContentPolicy(maxDepth: 3),
-    ).parse(html);
+    final document = const HtmlAdapter(policy: ContentPolicy(maxDepth: 3))
+        .parse(html);
     expect(document.allBlocks.length, 3);
     expect(document.allBlocks.whereType<ParagraphBlock>(), isEmpty);
   });
