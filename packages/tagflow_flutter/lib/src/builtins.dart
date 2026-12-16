@@ -31,7 +31,7 @@ Widget buildBuiltIn(TagflowBlockContext context, Block block) {
       :final children,
       :final initiallyExpanded,
     ) =>
-      _Disclosure(
+      TagflowDisclosure(
         summary: context.text(summary),
         initiallyExpanded: initiallyExpanded,
         child: context.renderAll(children),
@@ -322,25 +322,53 @@ class _CheckPainter extends CustomPainter {
   bool shouldRepaint(_CheckPainter oldDelegate) => oldDelegate.color != color;
 }
 
-class _Disclosure extends StatefulWidget {
-  const _Disclosure({
+/// The built-in disclosure: a summary row with a chevron that shows or
+/// hides [child].
+///
+/// It keeps its own open state, starting from [initiallyExpanded], unless
+/// [expanded] is given; then the owner controls it and gets each toggle
+/// through [onExpandedChanged]. Overrides use the controlled form to drive
+/// disclosures from outside, for example from a reading cursor.
+class TagflowDisclosure extends StatefulWidget {
+  /// Creates a disclosure.
+  const TagflowDisclosure({
     required this.summary,
-    required this.initiallyExpanded,
     required this.child,
+    this.initiallyExpanded = false,
+    this.expanded,
+    this.onExpandedChanged,
+    super.key,
   });
 
+  /// The always visible row.
   final Widget summary;
-  final bool initiallyExpanded;
+
+  /// The content shown while open.
   final Widget child;
 
+  /// Whether an uncontrolled disclosure starts open.
+  final bool initiallyExpanded;
+
+  /// Whether the disclosure is open, or null to let it keep its own state.
+  final bool? expanded;
+
+  /// Called with the new open state when the reader toggles it.
+  final ValueChanged<bool>? onExpandedChanged;
+
   @override
-  State<_Disclosure> createState() => _DisclosureState();
+  State<TagflowDisclosure> createState() => _DisclosureState();
 }
 
-class _DisclosureState extends State<_Disclosure> {
-  late bool _expanded = widget.initiallyExpanded;
+class _DisclosureState extends State<TagflowDisclosure> {
+  late bool _own = widget.initiallyExpanded;
 
-  void _toggle() => setState(() => _expanded = !_expanded);
+  bool get _expanded => widget.expanded ?? _own;
+
+  void _toggle() {
+    final next = !_expanded;
+    if (widget.expanded == null) setState(() => _own = next);
+    widget.onExpandedChanged?.call(next);
+  }
 
   @override
   Widget build(BuildContext context) {
