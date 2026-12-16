@@ -49,9 +49,9 @@ abstract final class TagflowJson {
     decode: (body) {
       if (body is! Map<String, Object?> ||
           body.keys.any((k) => k != 'blocks')) {
-        throw const DecodeException('expected {blocks}', path: '/body');
+        throw const DecodeException('expected {blocks}');
       }
-      return decodeBlocks(body['blocks'], path: '/body/blocks');
+      return decodeBlocks(body['blocks'], path: '/blocks');
     },
   );
 
