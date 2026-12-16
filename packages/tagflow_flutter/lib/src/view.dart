@@ -1,7 +1,4 @@
-// See the note in theme.dart: Theme and SelectionArea still come from the
-// deprecated material library on Flutter 3.50.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tagflow/tagflow.dart' show ListItem, TagflowDocument;
 import 'package:tagflow_flutter/src/block_context.dart';
 import 'package:tagflow_flutter/src/registry.dart';

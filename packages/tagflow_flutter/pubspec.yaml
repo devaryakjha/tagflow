@@ -17,6 +17,7 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.14.0
   tagflow: ^1.0.0-dev.0
 
 dev_dependencies:
