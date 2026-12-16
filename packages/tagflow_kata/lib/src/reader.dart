@@ -223,27 +223,41 @@ final class DocumentReader {
   TagflowAction? activate() => switch (activeTarget) {
     LinkTarget(:final url) => OpenLink(url),
     CopyTarget(:final text) => CopyText(text),
-    TaskTarget(:final item) => ChangeDocument(
-      DocumentPatch(
-        baseRevision: _document.revision,
-        ops: [
-          BlockOp.replace(
-            item.id,
-            ListItem(
-              id: item.id,
-              checked: !item.checked!,
-              children: item.children,
-            ),
-          ),
-        ],
-      ),
-    ),
+    TaskTarget(:final item) => _task(item),
     DisclosureTarget(:final blockId, :final expanded) => _toggle(
       blockId,
       expanded: !expanded,
     ),
     ReadTarget() || null => null,
   };
+
+  /// Moves the cursor to the task item [itemId] and returns the change that
+  /// flips it, or null when [itemId] is not a task item in the document.
+  /// Use it for a tap on the checkbox, so pointer and keyboard agree.
+  ChangeDocument? toggleTask(String itemId) {
+    final item = _document.find(itemId);
+    if (item is! ListItem || item.checked == null) return null;
+    if (_units.any((unit) => unit.id == itemId)) {
+      cursor.apply(HighlightChoice(groupId: itemId, itemId: 'task'));
+    }
+    return _task(item);
+  }
+
+  ChangeDocument _task(ListItem item) => ChangeDocument(
+    DocumentPatch(
+      baseRevision: _document.revision,
+      ops: [
+        BlockOp.replace(
+          item.id,
+          ListItem(
+            id: item.id,
+            checked: !item.checked!,
+            children: item.children,
+          ),
+        ),
+      ],
+    ),
+  );
 
   ToggleDisclosure _toggle(String blockId, {required bool expanded}) {
     setExpanded(blockId, expanded: expanded);

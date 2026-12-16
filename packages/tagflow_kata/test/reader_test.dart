@@ -128,5 +128,17 @@ void main() {
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     expect(reader.expanded, isEmpty);
+
+    await tester.tap(find.text('Ship it'));
+    expect(
+      actions.last,
+      isA<ChangeDocument>().having(
+        (action) =>
+            reader.document.apply(action.patch).value!.find(reader.units[2].id),
+        'item',
+        isA<ListItem>().having((item) => item.checked, 'checked', isTrue),
+      ),
+    );
+    expect(reader.activeTarget?.label, 'Checkbox, not checked');
   });
 }

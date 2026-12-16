@@ -19,7 +19,9 @@ import 'package:tagflow_kata/src/reader.dart';
 /// the cursor.
 ///
 /// Everything the reader cannot do itself goes to [onAction]: opening a
-/// link (also from a tap), copying code and changing the document. Apply a
+/// link, copying code and changing the document, from the keyboard, a tap
+/// or a screen reader alike. A tap on a task item, or a screen reader's
+/// activate on its checkbox, sends the same [ChangeDocument] as Enter. Apply a
 /// [ChangeDocument] patch, then pass the new document to
 /// [DocumentReader.update]; the view rebuilds from the reader.
 class TagflowReaderView extends StatefulWidget {
@@ -165,6 +167,7 @@ class _TagflowReaderViewState extends State<TagflowReaderView> {
         registry: registry,
         theme: widget.theme,
         onLink: (url) => _act(OpenLink(url)),
+        onTask: (item) => _act(_reader.toggleTask(item.id)),
       ),
     );
   }

@@ -2,7 +2,7 @@
 // deprecated material library on Flutter 3.50.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:tagflow/tagflow.dart' show TagflowDocument;
+import 'package:tagflow/tagflow.dart' show ListItem, TagflowDocument;
 import 'package:tagflow_flutter/src/block_context.dart';
 import 'package:tagflow_flutter/src/registry.dart';
 import 'package:tagflow_flutter/src/theme.dart';
@@ -22,6 +22,7 @@ class TagflowView extends StatelessWidget {
     this.registry = const TagflowRegistry(),
     this.theme,
     this.onLink,
+    this.onTask,
     this.selectable = false,
     super.key,
   });
@@ -40,6 +41,12 @@ class TagflowView extends StatelessWidget {
   /// interactive when this is null.
   final ValueChanged<Uri>? onLink;
 
+  /// Called with a task item whose checkbox the reader taps or activates
+  /// with a screen reader. Tasks are read-only when this is null. The view
+  /// does not change the document: flip [ListItem.checked] and pass the
+  /// new document back.
+  final ValueChanged<ListItem>? onTask;
+
   /// Whether the reader can select and copy text across blocks.
   ///
   /// Selection uses a [SelectionArea], which needs material localizations
@@ -56,6 +63,7 @@ class TagflowView extends StatelessWidget {
           themeData.extension<TagflowTheme>() ??
           TagflowTheme.fromTheme(themeData),
       onLink: onLink,
+      onTask: onTask,
     );
     final content = rootContext(context, scope).renderAll(document.blocks);
     return selectable ? SelectionArea(child: content) : content;
