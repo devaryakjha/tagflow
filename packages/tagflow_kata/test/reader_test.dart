@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' hide TableCell;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kata/kata.dart';
-import 'package:material_ui/material_ui.dart' hide TableCell;
 import 'package:tagflow/tagflow.dart';
 import 'package:tagflow_kata/tagflow_kata.dart';
 
@@ -101,14 +101,13 @@ void main() {
     addTearDown(reader.dispose);
     final actions = <TagflowAction>[];
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: TagflowReaderView(
-              reader: reader,
-              onAction: actions.add,
-              autofocus: true,
-            ),
+      WidgetsApp(
+        color: const Color(0xFFFFFFFF),
+        builder: (context, _) => SingleChildScrollView(
+          child: TagflowReaderView(
+            reader: reader,
+            onAction: actions.add,
+            autofocus: true,
           ),
         ),
       ),

@@ -1,16 +1,17 @@
 import 'dart:ui' show lerpDouble;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:tagflow/tagflow.dart' show CalloutTone;
 
 /// The typed design tokens a `TagflowView` renders with.
 ///
-/// Put one in [ThemeData.extensions] to style every view in an app, or pass
-/// one to a single view. Without either, a view derives one from the
-/// ambient [ThemeData] with [TagflowTheme.fromTheme], so light and dark
-/// themes work out of the box.
+/// Pass one to a view, or put one above many views with a
+/// [TagflowThemeScope]. Without either, a view uses
+/// [TagflowTheme.fallback] for the platform's brightness and the ambient
+/// [DefaultTextStyle]. tagflow_flutter depends on no design system: an app
+/// maps its own tokens (Material, Cupertino or its own) onto this class.
 @immutable
-class TagflowTheme extends ThemeExtension<TagflowTheme> {
+class TagflowTheme {
   /// Creates a theme from explicit tokens.
   ///
   /// [headingStyles] holds six styles, one per heading level from 1 to 6.
@@ -31,16 +32,25 @@ class TagflowTheme extends ThemeExtension<TagflowTheme> {
     this.listIndent = 24,
   }) : assert(headingStyles.length == 6, 'one heading style per level');
 
-  /// Derives a theme from the [ColorScheme] and [TextTheme] of [theme].
-  factory TagflowTheme.fromTheme(ThemeData theme) {
-    final scheme = theme.colorScheme;
-    final text = theme.textTheme;
-    final dark = scheme.brightness == Brightness.dark;
-    final body = (text.bodyLarge ?? const TextStyle(fontSize: 16)).copyWith(
-      color: scheme.onSurface,
-    );
-    TextStyle heading(TextStyle? style) => (style ?? body).copyWith(
-      color: scheme.onSurface,
+  /// A plain, readable theme for [brightness], built on [base].
+  ///
+  /// The colors follow GitHub's Markdown palette, so documents read well
+  /// before an app styles them.
+  factory TagflowTheme.fallback({
+    Brightness brightness = Brightness.light,
+    TextStyle base = const TextStyle(fontSize: 16, height: 1.5),
+  }) {
+    final dark = brightness == Brightness.dark;
+    final ink = dark ? const Color(0xFFE6EDF3) : const Color(0xFF1F2328);
+    final muted = dark ? const Color(0xFF9198A1) : const Color(0xFF59636E);
+    final line = dark ? const Color(0xFF3D444D) : const Color(0xFFD1D9E0);
+    final wash = dark ? const Color(0xFF262C36) : const Color(0xFFEFF2F5);
+    final accent = dark ? const Color(0xFF4493F8) : const Color(0xFF0969DA);
+    final size = base.fontSize ?? 16;
+    final body = base.copyWith(color: ink, fontSize: size);
+    TextStyle heading(double scale) => body.copyWith(
+      fontSize: size * scale,
+      height: 1.25,
       fontWeight: FontWeight.w600,
     );
     const mono = TextStyle(
@@ -50,45 +60,64 @@ class TagflowTheme extends ThemeExtension<TagflowTheme> {
     return TagflowTheme(
       paragraphStyle: body,
       headingStyles: [
-        heading(text.headlineMedium),
-        heading(text.headlineSmall),
-        heading(text.titleLarge),
-        heading(text.titleMedium),
-        heading(text.titleSmall),
-        heading(text.labelLarge),
+        heading(1.75),
+        heading(1.5),
+        heading(1.25),
+        heading(1.125),
+        heading(1),
+        heading(0.875),
       ],
       inlineCodeStyle: mono.copyWith(
-        fontSize: (body.fontSize ?? 16) * 0.9,
-        backgroundColor: scheme.surfaceContainerHighest,
+        fontSize: size * 0.9,
+        backgroundColor: wash,
       ),
       codeBlockStyle: mono.copyWith(
-        fontSize: text.bodyMedium?.fontSize ?? 14,
+        fontSize: size * 0.875,
         height: 1.4,
-        color: scheme.onSurface,
+        color: ink,
       ),
-      codeBlockBackground: scheme.surfaceContainerHighest,
-      quoteBorder: BorderSide(color: scheme.outlineVariant, width: 4),
+      codeBlockBackground: wash,
+      quoteBorder: BorderSide(color: line, width: 4),
       calloutColors: {
-        CalloutTone.note: scheme.primary,
+        CalloutTone.note: accent,
         CalloutTone.tip: dark
             ? const Color(0xFF7EE787)
             : const Color(0xFF1A7F37),
-        CalloutTone.important: scheme.tertiary,
+        CalloutTone.important: dark
+            ? const Color(0xFFAB7DF8)
+            : const Color(0xFF8250DF),
         CalloutTone.warning: dark
             ? const Color(0xFFE3B341)
             : const Color(0xFF9A6700),
-        CalloutTone.caution: scheme.error,
+        CalloutTone.caution: dark
+            ? const Color(0xFFF85149)
+            : const Color(0xFFD1242F),
       },
       linkStyle: TextStyle(
-        color: scheme.primary,
+        color: accent,
         decoration: TextDecoration.underline,
-        decorationColor: scheme.primary,
+        decorationColor: accent,
       ),
-      mutedStyle: (text.bodySmall ?? const TextStyle(fontSize: 12)).copyWith(
-        color: scheme.onSurfaceVariant,
-      ),
-      tableBorder: BorderSide(color: scheme.outlineVariant),
-      dividerColor: scheme.outlineVariant,
+      mutedStyle: body.copyWith(fontSize: size * 0.75, color: muted),
+      tableBorder: BorderSide(color: line),
+      dividerColor: line,
+    );
+  }
+
+  /// The theme for views below [context]: the nearest
+  /// [TagflowThemeScope], or [TagflowTheme.fallback] for the platform's
+  /// brightness and the ambient [DefaultTextStyle].
+  factory TagflowTheme.of(BuildContext context) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<TagflowThemeScope>();
+    if (scope != null) return scope.theme;
+    return TagflowTheme.fallback(
+      brightness:
+          MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.light,
+      base: const TextStyle(
+        fontSize: 16,
+        height: 1.5,
+      ).merge(DefaultTextStyle.of(context).style),
     );
   }
 
@@ -139,7 +168,7 @@ class TagflowTheme extends ThemeExtension<TagflowTheme> {
   Color calloutColor(CalloutTone tone) =>
       calloutColors[tone] ?? linkStyle.color ?? const Color(0xFF0969DA);
 
-  @override
+  /// A copy with the given tokens replaced.
   TagflowTheme copyWith({
     TextStyle? paragraphStyle,
     List<TextStyle>? headingStyles,
@@ -172,7 +201,8 @@ class TagflowTheme extends ThemeExtension<TagflowTheme> {
     );
   }
 
-  @override
+  /// The theme [t] of the way from this to [other], for animating
+  /// between themes.
   TagflowTheme lerp(TagflowTheme? other, double t) {
     if (other == null) return this;
     TextStyle style(TextStyle a, TextStyle b) => TextStyle.lerp(a, b, t)!;
@@ -202,4 +232,21 @@ class TagflowTheme extends ThemeExtension<TagflowTheme> {
       listIndent: lerpDouble(listIndent, other.listIndent, t)!,
     );
   }
+}
+
+/// Makes [theme] the [TagflowTheme] of every view below it.
+class TagflowThemeScope extends InheritedWidget {
+  /// Provides [theme] to [child].
+  const TagflowThemeScope({
+    required this.theme,
+    required super.child,
+    super.key,
+  });
+
+  /// The theme views below use.
+  final TagflowTheme theme;
+
+  @override
+  bool updateShouldNotify(TagflowThemeScope oldWidget) =>
+      theme != oldWidget.theme;
 }

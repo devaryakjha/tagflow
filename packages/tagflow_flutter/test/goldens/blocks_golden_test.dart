@@ -1,8 +1,8 @@
 @Tags(['golden'])
 library;
 
+import 'package:flutter/widgets.dart' hide TableCell;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' hide TableCell;
 import 'package:tagflow/tagflow.dart';
 import 'package:tagflow_flutter/tagflow_flutter.dart';
 
@@ -121,13 +121,20 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        MaterialApp(
+        WidgetsApp(
+          color: const Color(0xFF000000),
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(brightness: brightness),
-          home: Scaffold(
-            body: Padding(
+          builder: (context, _) => ColoredBox(
+            key: const Key('page'),
+            color: brightness == Brightness.dark
+                ? const Color(0xFF0D1117)
+                : const Color(0xFFFFFFFF),
+            child: Padding(
               padding: const EdgeInsets.all(16),
-              child: TagflowView(document: _document),
+              child: TagflowView(
+                theme: TagflowTheme.fallback(brightness: brightness),
+                document: _document,
+              ),
             ),
           ),
         ),
@@ -135,7 +142,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await expectLater(
-        find.byType(Scaffold),
+        find.byKey(const Key('page')),
         matchesGoldenFile('baselines/blocks_${brightness.name}.png'),
       );
     });

@@ -1,6 +1,6 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart' hide TableCell;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' hide TableCell;
 import 'package:tagflow/tagflow.dart';
 import 'package:tagflow_flutter/tagflow_flutter.dart';
 
@@ -9,11 +9,17 @@ Future<void> _pump(
   List<Block> blocks, {
   ValueChanged<Uri>? onLink,
 }) => tester.pumpWidget(
-  MaterialApp(
-    home: Scaffold(
-      body: TagflowView(
-        document: TagflowDocument(blocks: blocks),
-        onLink: onLink,
+  WidgetsApp(
+    color: const Color(0xFFFFFFFF),
+    // A page that lays the view out at its own height, as a screen does.
+    builder: (context, _) => Semantics(
+      explicitChildNodes: true,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: TagflowView(
+          document: TagflowDocument(blocks: blocks),
+          onLink: onLink,
+        ),
       ),
     ),
   ),

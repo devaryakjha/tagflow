@@ -1,9 +1,10 @@
+import 'package:flutter/widgets.dart' hide TableCell;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' hide TableCell;
 import 'package:tagflow/tagflow.dart';
 import 'package:tagflow_flutter/tagflow_flutter.dart';
 
-Widget _app(Widget child) => MaterialApp(home: Scaffold(body: child));
+Widget _app(Widget child) =>
+    WidgetsApp(color: const Color(0xFFFFFFFF), builder: (context, _) => child);
 
 TagflowDocument _doc(List<Block> blocks) => TagflowDocument(blocks: blocks);
 
@@ -179,8 +180,9 @@ void main() {
           MediaQuery(
             data: const MediaQueryData(textScaler: TextScaler.linear(2)),
             child: TagflowView(
-              theme: TagflowTheme.fromTheme(ThemeData())
-                  .copyWith(paragraphStyle: const TextStyle(fontSize: 10)),
+              theme: TagflowTheme.fallback().copyWith(
+                paragraphStyle: const TextStyle(fontSize: 10),
+              ),
               document: _doc([
                 QuoteBlock(id: 'q', children: [_p('p', 'Nested')]),
               ]),

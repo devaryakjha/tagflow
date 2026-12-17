@@ -2,9 +2,15 @@
 
 ## Unreleased
 
-- Built on `package:material_ui` instead of the deprecated
-  `package:flutter/material.dart`, so `TagflowView` reads the theme of
-  apps using material_ui (dark mode was falling back to a light theme).
+- **Breaking:** no design system dependency. tagflow_flutter now uses only
+  `package:flutter/widgets.dart`, so apps built without Material (such as
+  Canvas) no longer pull it in.
+  - `TagflowTheme` is a plain class, not a `ThemeExtension`, and
+    `TagflowTheme.fromTheme` is gone. Use `TagflowThemeScope` to theme
+    many views, or `TagflowTheme.fallback(brightness: ...)`, which a view
+    uses on its own for the platform's brightness.
+  - `selectable` uses a `SelectableRegion` with no toolbar; wrap the view
+    in your own selection area for one.
 - `TagflowView.onTask` makes task items tappable, with a screen reader
   tap action on the checkbox. The view reports the item; the app changes
   the document.

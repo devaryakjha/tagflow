@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:tagflow/tagflow.dart' show ListItem, TagflowDocument;
 import 'package:tagflow_flutter/src/block_context.dart';
 import 'package:tagflow_flutter/src/registry.dart';
@@ -30,8 +30,7 @@ class TagflowView extends StatelessWidget {
   /// Decides which widget renders each block.
   final TagflowRegistry registry;
 
-  /// The tokens to render with. Defaults to the [TagflowTheme] in
-  /// [ThemeData.extensions], or one derived from the ambient [ThemeData].
+  /// The tokens to render with. Defaults to [TagflowTheme.of].
   final TagflowTheme? theme;
 
   /// Called with the target of a link the reader activates. Links are not
@@ -46,23 +45,25 @@ class TagflowView extends StatelessWidget {
 
   /// Whether the reader can select and copy text across blocks.
   ///
-  /// Selection uses a [SelectionArea], which needs material localizations
-  /// above it, as a [MaterialApp] provides.
+  /// Selection uses a [SelectableRegion] with no toolbar of its own, so it
+  /// needs no design system: keyboard copy works anywhere, and an app that
+  /// wants a toolbar wraps the view in its own selection area instead.
   final bool selectable;
 
   @override
   Widget build(BuildContext context) {
-    final themeData = Theme.of(context);
     final scope = ViewScope(
       registry: registry,
-      theme:
-          theme ??
-          themeData.extension<TagflowTheme>() ??
-          TagflowTheme.fromTheme(themeData),
+      theme: theme ?? TagflowTheme.of(context),
       onLink: onLink,
       onTask: onTask,
     );
     final content = rootContext(context, scope).renderAll(document.blocks);
-    return selectable ? SelectionArea(child: content) : content;
+    return selectable
+        ? SelectableRegion(
+            selectionControls: emptyTextSelectionControls,
+            child: content,
+          )
+        : content;
   }
 }
