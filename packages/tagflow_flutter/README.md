@@ -20,9 +20,11 @@ TagflowView(
       .withEmbeds({'acme.chart@1': (context, block) => MyChart(block)});
   ```
 
-- **Theme.** `TagflowTheme` is a typed `ThemeExtension`. Put one in your
-  `ThemeData`, pass one to the view, or let the view derive it from the
-  Material theme.
+- **Theme.** `TagflowTheme` holds typed tokens and depends on no design
+  system. Pass one to the view, put one above many views with
+  `TagflowThemeScope`, or let the view use `TagflowTheme.fallback` for the
+  platform's brightness. Map your own Material, Cupertino or custom tokens
+  onto it.
 - **Semantics.** Headings carry their level, list items their position,
   task items their checked state, images their alt text, links link
   semantics and disclosures their expanded state.
